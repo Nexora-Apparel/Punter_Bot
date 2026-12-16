@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, modelVersions, predictions, teams } from "@/lib/db/schema";
@@ -32,8 +33,8 @@ export default async function PredictionsPage() {
   const db = getDatabase();
   const [model] = await db.select({ id: modelVersions.id, version: modelVersions.version })
     .from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
-  const homeTeams = (await import("drizzle-orm/pg-core")).alias(teams, "prediction_home_teams");
-  const awayTeams = (await import("drizzle-orm/pg-core")).alias(teams, "prediction_away_teams");
+  const homeTeams = alias(teams, "prediction_home_teams");
+  const awayTeams = alias(teams, "prediction_away_teams");
   const rows = model ? await db.select({
     fixtureId: predictions.fixtureId, market: predictions.market,
     probabilities: predictions.probabilities, inputSnapshot: predictions.inputSnapshot,

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, matchResults, teams } from "@/lib/db/schema";
@@ -16,8 +17,8 @@ export default async function FixturesPage() {
 
   const { localDate, startUtc, endUtc } = getLagosDayWindow();
   const db = getDatabase();
-  const homeTeams = (await import("drizzle-orm/pg-core")).alias(teams, "fixture_home_teams");
-  const awayTeams = (await import("drizzle-orm/pg-core")).alias(teams, "fixture_away_teams");
+  const homeTeams = alias(teams, "fixture_home_teams");
+  const awayTeams = alias(teams, "fixture_away_teams");
   const rows = await db.select({
     id: fixtures.id, competition: competitions.canonicalName,
     homeTeam: homeTeams.canonicalName, awayTeam: awayTeams.canonicalName,

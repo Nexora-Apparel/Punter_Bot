@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, matchResults, resultConflicts, sourceRecords, teams } from "@/lib/db/schema";
@@ -17,8 +18,8 @@ export default async function ResultsPage() {
 
   const {localDate,startUtc,endUtc}=getLagosDayWindow(new Date(),-1);
   const db=getDatabase();
-  const homeTeams=(await import("drizzle-orm/pg-core")).alias(teams,"result_home_teams");
-  const awayTeams=(await import("drizzle-orm/pg-core")).alias(teams,"result_away_teams");
+  const homeTeams=alias(teams,"result_home_teams");
+  const awayTeams=alias(teams,"result_away_teams");
   const rows=await db.select({
     competition:competitions.canonicalName,homeTeam:homeTeams.canonicalName,awayTeam:awayTeams.canonicalName,
     kickoffAt:fixtures.kickoffAt,homeGoals:matchResults.homeGoals,awayGoals:matchResults.awayGoals,
@@ -31,7 +32,7 @@ export default async function ResultsPage() {
     .leftJoin(sourceRecords,eq(matchResults.sourceRecordId,sourceRecords.id))
     .where(and(gte(fixtures.kickoffAt,startUtc),lt(fixtures.kickoffAt,endUtc)))
     .orderBy(desc(fixtures.kickoffAt));
-  const [conflictCount]=await db.select({count:resultConflicts.id}).from(resultConflicts).where(eq(resultConflicts.resolutionStatus,"open"));
+  const [conflictCount]=await db.select({count:sql<number>`count(*)::int`}).from(resultConflicts).where(eq(resultConflicts.resolutionStatus,"open"));
   const time=new Intl.DateTimeFormat("en-NG",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"});
   return (
     <main className="shell">
