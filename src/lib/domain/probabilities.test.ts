@@ -29,5 +29,20 @@ describe("Poisson probability foundation", () => {
     expect(markets.over15 + markets.under15).toBeCloseTo(1, 10);
     expect(markets.over25 + markets.under25).toBeCloseTo(1, 10);
     expect(markets.over35 + markets.under35).toBeCloseTo(1, 10);
+    for (const probability of Object.values(markets)) {
+      expect(Number.isFinite(probability)).toBe(true);
+      expect(probability).toBeGreaterThanOrEqual(0);
+      expect(probability).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("rejects non-finite, negative, out-of-range and duplicate scoreline entries", () => {
+    expect(() => deriveMarketProbabilities([{ homeGoals: 0, awayGoals: 0, probability: Number.NaN }])).toThrow(RangeError);
+    expect(() => deriveMarketProbabilities([{ homeGoals: 0, awayGoals: 0, probability: -0.1 }])).toThrow(RangeError);
+    expect(() => deriveMarketProbabilities([{ homeGoals: 0, awayGoals: 0, probability: 1.1 }])).toThrow(RangeError);
+    expect(() => deriveMarketProbabilities([
+      { homeGoals: 0, awayGoals: 0, probability: 0.5 },
+      { homeGoals: 0, awayGoals: 0, probability: 0.5 }
+    ])).toThrow(RangeError);
   });
 });
