@@ -53,6 +53,21 @@ jobs:
           ref: master
           path: datasets/worldcup
           fetch-depth: 1
+      - name: Checkout large historical football results archive
+        uses: actions/checkout@v4
+        with:
+          repository: schochastics/football-data
+          ref: master
+          path: datasets/schochastics
+          fetch-depth: 1
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Parquet reader
+        run: python -m pip install --disable-pip-version-check pandas pyarrow
+      - name: Audit and normalize large Parquet archive
+        run: python scripts/measure-schochastics-parquet.py datasets/schochastics/data/results/games.parquet coverage
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
