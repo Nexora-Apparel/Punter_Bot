@@ -59,7 +59,7 @@ export function updateEloAfterResult(
   assertRating(ratings.away, "away rating");
 
   const kFactor = config.kFactor ?? 20;
-  const homeAdvantage = config.homeAdvantage ?? 60;
+  const homeAdvantage = config.homeAdvantage ?? 0;
   if (!Number.isFinite(kFactor) || kFactor <= 0 || !Number.isFinite(homeAdvantage)) {
     throw new RangeError("kFactor must be positive and homeAdvantage finite");
   }
