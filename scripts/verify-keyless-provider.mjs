@@ -18,6 +18,7 @@ async function request(path) {
     contentType,
     body,
     textLength: text.length,
+    text,
     finalUrl: response.url
   };
 }
@@ -107,7 +108,7 @@ async function main() {
       contentType: spec.contentType,
       responseBytes: spec.textLength,
       json: Boolean(spec.body),
-      discoverableMethodLines: specPaths.slice(0, 30)
+      discoverablePaths: specPaths
     },
     checks,
     acceptance: {
