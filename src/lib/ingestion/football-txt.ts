@@ -20,17 +20,27 @@ function stableId(parts: string[]): string {
   return parts.map((part) => part.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("|");
 }
 
-function parseFootballDate(value: string, fallbackYear: number): string | null {
-  const match = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
-  if (!match) return null;
-  const months: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-  const month = months[match[1].toLowerCase()];
-  const day = Number(match[2]);
-  const year = match[3] ? Number(match[3]) : fallbackYear;
-  if (month === undefined || !Number.isInteger(day) || day < 1 || day > 31) return null;
+function parseFootballDate(value: string, fallbackYear: number, previousMonth: number | null): { iso: string; month: number; year: number } | null {
+  const weekday = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\s+([A-Za-z]{3})\\s+(\\d{1,2})(?:\\s+(\\d{4}))?$/i);
+  const numeric = value.trim().match(/^(\\d{1,2})\\.(\\d{1,2})\\.?$/);
+  let month: number, day: number, year: number;
+  if (weekday) {
+    const months: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    month = months[weekday[1].toLowerCase()];
+    day = Number(weekday[2]);
+    year = weekday[3] ? Number(weekday[3]) : fallbackYear;
+  } else if (numeric) {
+    day = Number(numeric[1]);
+    month = Number(numeric[2]) - 1;
+    year = fallbackYear;
+  } else {
+    return null;
+  }
+  if (month === undefined || month < 0 || month > 11) return null;
+  if (previousMonth !== null && month < previousMonth && previousMonth - month > 5 && !weekday?.[3]) year += 1;
   const date = new Date(Date.UTC(year, month, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
-  return date.toISOString();
+  return { iso: date.toISOString(), month, year };
 }
 
 export function parseFootballTxt(input: string, options: FootballTxtOptions): FootballTxtParseResult {
@@ -46,7 +56,7 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
   const fixtures: HistoricalCsvFixture[] = [];
   const results: HistoricalCsvResult[] = [];
   const seen = new Set<string>();
-  let currentDate: string | null = null;
+  let currentDate: string | null = null;\n  let currentYear = fallbackYear;\n  let previousMonth: number | null = null;
   let rowsRead = 0;
 
   if (!competitionName || !season || !Number.isInteger(fallbackYear)) {
