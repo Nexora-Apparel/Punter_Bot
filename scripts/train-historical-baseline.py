@@ -17,6 +17,9 @@ BASE_HOME_GOALS = 1.45
 BASE_AWAY_GOALS = 1.15
 MAX_GOALS = 12
 BIN_COUNT = 10
+ELO_K = 20.0
+ELO_HOME_ADVANTAGE = 60.0
+ENSEMBLE_ELO_WEIGHT = 0.5
 
 
 @njit
@@ -32,22 +35,47 @@ def poisson_probabilities(rate, output):
         output[goals] /= total
 
 
+
+@njit
+def record_1x2(metrics, calibration, metric_index, p_home, p_draw, p_away, actual):
+    metric = metrics[metric_index]
+    metric[0] += 1.0
+    predicted = 0 if p_home >= p_draw and p_home >= p_away else 1 if p_draw >= p_away else 2
+    correct = 1.0 if predicted == actual else 0.0
+    metric[1] += correct
+    probabilities = (p_home, p_draw, p_away)
+    for outcome in range(3):
+        target = 1.0 if outcome == actual else 0.0
+        metric[2] += (probabilities[outcome] - target) ** 2
+    actual_probability = probabilities[actual]
+    metric[3] -= math.log(max(actual_probability, 1e-15))
+    confidence = max(p_home, max(p_draw, p_away))
+    metric[4] += confidence
+    metric[5] += correct
+    confidence_bin = min(BIN_COUNT - 1, int(confidence * BIN_COUNT))
+    calibration[metric_index, confidence_bin, 0] += confidence
+    calibration[metric_index, confidence_bin, 1] += correct
+    calibration[metric_index, confidence_bin, 2] += 1.0
+
 @njit
 def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_goals, away_goals, competition_count, team_count):
     team_stats = np.zeros((team_count, 6), np.float64)
     team_last_date = np.full(team_count, -1, np.int32)
-    competition_stats = np.zeros((competition_count, 3), np.float64)
+    competition_stats = np.zeros((competition_count, 4), np.float64)
+    team_elo = np.full(team_count, 1500.0, np.float64)
+    elo_expectations = np.zeros(len(competition_ids), np.float64)
     competition_last_date = np.full(competition_count, -1, np.int32)
 
     for competition in range(competition_count):
         competition_stats[competition, 0] = BASE_HOME_GOALS * 30.0
         competition_stats[competition, 1] = BASE_AWAY_GOALS * 30.0
         competition_stats[competition, 2] = 30.0
+        competition_stats[competition, 3] = 30.0 * 0.26
 
     # Per-market: count, correct, Brier sum, log-loss sum, confidence sum, observed-positive sum.
-    metrics = np.zeros((5, 6), np.float64)
+    metrics = np.zeros((7, 6), np.float64)
     # Per-market/bin: predicted probability (or max 1X2 confidence), observed success, count.
-    calibration = np.zeros((5, BIN_COUNT, 3), np.float64)
+    calibration = np.zeros((7, BIN_COUNT, 3), np.float64)
     home_pmf = np.zeros(MAX_GOALS + 1, np.float64)
     away_pmf = np.zeros(MAX_GOALS + 1, np.float64)
 
@@ -64,11 +92,12 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
             days_elapsed = date - competition_last_date[competition]
             if days_elapsed > 0:
                 decay = 2.0 ** (-days_elapsed / HALF_LIFE_DAYS)
-                for field in range(3):
+                for field in range(4):
                     competition_stats[competition, field] *= decay
 
         league_home = competition_stats[competition, 0] / max(competition_stats[competition, 2], 1e-9)
         league_away = competition_stats[competition, 1] / max(competition_stats[competition, 2], 1e-9)
+        draw_rate = competition_stats[competition, 3] / max(competition_stats[competition, 2], 1e-9)
 
         # Decay all participating teams before making any same-date forecasts.
         for row in range(index, end):
@@ -133,23 +162,15 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
                 actual_away = away_goals[row]
                 actual_1x2 = 0 if actual_home > actual_away else 1 if actual_home == actual_away else 2
 
-                one_x_two = metrics[0]
-                one_x_two[0] += 1.0
-                predicted_1x2 = 0 if p_home >= p_draw and p_home >= p_away else 1 if p_draw >= p_away else 2
-                correct_1x2 = 1.0 if predicted_1x2 == actual_1x2 else 0.0
-                one_x_two[1] += correct_1x2
-                for outcome, probability in enumerate((p_home, p_draw, p_away)):
-                    target = 1.0 if outcome == actual_1x2 else 0.0
-                    one_x_two[2] += (probability - target) ** 2
-                actual_probability = p_home if actual_1x2 == 0 else p_draw if actual_1x2 == 1 else p_away
-                one_x_two[3] -= math.log(max(actual_probability, 1e-15))
-                confidence_1x2 = max(p_home, max(p_draw, p_away))
-                one_x_two[4] += confidence_1x2
-                one_x_two[5] += correct_1x2
-                confidence_bin = min(BIN_COUNT - 1, int(confidence_1x2 * BIN_COUNT))
-                calibration[0, confidence_bin, 0] += confidence_1x2
-                calibration[0, confidence_bin, 1] += correct_1x2
-                calibration[0, confidence_bin, 2] += 1.0
+                p_draw_elo = min(0.60, max(0.05, draw_rate))
+                p_home_elo = min(1.0 - p_draw_elo, max(0.0, elo_expected - 0.5 * p_draw_elo))
+                p_away_elo = 1.0 - p_draw_elo - p_home_elo
+                p_home_ensemble = (1.0 - ENSEMBLE_ELO_WEIGHT) * p_home + ENSEMBLE_ELO_WEIGHT * p_home_elo
+                p_draw_ensemble = (1.0 - ENSEMBLE_ELO_WEIGHT) * p_draw + ENSEMBLE_ELO_WEIGHT * p_draw_elo
+                p_away_ensemble = (1.0 - ENSEMBLE_ELO_WEIGHT) * p_away + ENSEMBLE_ELO_WEIGHT * p_away_elo
+                record_1x2(metrics, calibration, 0, p_home, p_draw, p_away, actual_1x2)
+                record_1x2(metrics, calibration, 1, p_home_elo, p_draw_elo, p_away_elo, actual_1x2)
+                record_1x2(metrics, calibration, 2, p_home_ensemble, p_draw_ensemble, p_away_ensemble, actual_1x2)
 
                 probabilities = (p_btts, p_over15, p_over25, p_over35)
                 targets = (
@@ -161,7 +182,7 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
                 for market in range(4):
                     probability = probabilities[market]
                     target = targets[market]
-                    metric = metrics[market + 1]
+                    metric = metrics[market + 3]
                     metric[0] += 1.0
                     predicted = 1.0 if probability >= 0.5 else 0.0
                     correct = 1.0 if predicted == target else 0.0
@@ -190,11 +211,17 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
             competition_stats[competition, 0] += hg
             competition_stats[competition, 1] += ag
             competition_stats[competition, 2] += 1.0
+            actual_elo = 1.0 if hg > ag else 0.5 if hg == ag else 0.0
+            elo_change = ELO_K * (actual_elo - elo_expectations[row])
+            team_elo[home_id] += elo_change
+            team_elo[away_id] -= elo_change
+            if hg == ag:
+                competition_stats[competition, 3] += 1.0
 
         competition_last_date[competition] = date
         index = end
 
-    return metrics, calibration, team_stats, competition_stats
+    return metrics, calibration, team_stats, competition_stats, team_elo
 
 
 def main():
@@ -215,7 +242,7 @@ def main():
     dates = frame["date"].values.astype("datetime64[D]").astype(np.int32)
     order = np.lexsort((dates, competition_ids))
 
-    metrics, calibration, team_stats, competition_stats = run_prequential_backtest(
+    metrics, calibration, team_stats, competition_stats, team_elo = run_prequential_backtest(
         competition_ids[order],
         dates[order],
         home_ids[order],
@@ -251,9 +278,10 @@ def main():
             "awayAttack": float(((state[3] + SHRINK_GAMES * league_away) / (state[5] + SHRINK_GAMES)) / max(league_away, 0.1)),
             "awayDefence": float(((state[4] + SHRINK_GAMES * league_home) / (state[5] + SHRINK_GAMES)) / max(league_home, 0.1)),
             "awayGamesEffective": float(state[5]),
+            "eloRating": float(team_elo[team_id]),
         }
 
-    market_names = ["1x2", "btts", "over15", "over25", "over35"]
+    market_names = ["1x2Poisson", "1x2Elo", "1x2Ensemble", "btts", "over15", "over25", "over35"]
     market_metrics = {}
     for market_index, market_name in enumerate(market_names):
         metric = metrics[market_index]
@@ -274,13 +302,16 @@ def main():
             "brier": float(metric[2] / count) if count else None,
             "logLoss": float(metric[3] / count) if count else None,
             "meanConfidence": float(metric[4] / count) if count else None,
-            "eventRate": float(metric[5] / count) if count and market_index > 0 else None,
+            "eventRate": float(metric[5] / count) if count and market_index > 2 else None,
             "expectedCalibrationError": float(ece) if count else None,
             "calibrationBins": bins,
         }
 
     summary = {
-        "model": "venue-split-decayed-poisson-v0",
+        "model": "venue-split-decayed-poisson-plus-elo-v1",
+        "eloK": ELO_K,
+        "eloHomeAdvantage": ELO_HOME_ADVANTAGE,
+        "ensembleEloWeight": ENSEMBLE_ELO_WEIGHT,
         "evaluationStart": "2018-01-01",
         "halfLifeDays": HALF_LIFE_DAYS,
         "shrinkGames": SHRINK_GAMES,
