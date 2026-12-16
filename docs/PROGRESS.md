@@ -704,3 +704,12 @@ Create the minimal application skeleton and test configuration only after select
 - The newer combined ingestion/auth/health/probe changes are undergoing a fresh CI run; do not treat the current branch as green until that exact head completes successfully.
 - Next: resolve any CI failures; deploy a protected Preview; verify `/api/health` reports `preview-branch-confirmed`; execute the Preview-only NPFL ingestion probe twice and verify idempotent row counts; remove the temporary probe; then enable the production cron only after owner access is configured.
 - Historical model metrics remain unchanged: overall 1X2 accuracy 50.91%, BTTS 55.06%, Over 1.5 71.69%, Over 2.5 59.00%, Over 3.5 72.73% on the prior 2024–2025 holdout. The provider work does not itself improve model accuracy; no 80% overall claim is justified.
+
+
+### Additional verification — 2026-12-16 22:36 UTC
+- Retrieved the latest available Vercel Preview deployment for the working branch's earlier commit and called `/api/health`: HTTP 200, database connected, and `databaseBranchProbe=preview-branch-confirmed`. This confirms that the existing Preview deployment points to the isolated Neon Preview branch, not Production.
+- Rechecked both Neon branches directly: Production = 0 fixtures / 0 results / 0 predictions / 249 trained model snapshots / no Preview marker. Preview = 0 fixtures / 0 results / 0 predictions / 1 Preview marker / 0 model snapshots. No live provider data has been written to either database.
+- The currently available Vercel deployment predates the temporary `/api/preview/test-ingestion` route; that route returned 404 on this stale deployment. The route exists on the current Git branch, but it cannot be exercised until a fresh Preview deployment is available.
+- Vercel's Git status check for the latest commit reports: "Deployment rate limited — retry in 24 hours." No paid upgrade was attempted. This is a platform deployment quota blocker, not a code-build failure.
+- The latest CI run was repeatedly cancelled by subsequent branch pushes. The cancelled verify job was explicitly re-run (attempt 2) for the latest branch head; its result remains pending. Do not treat the latest branch as CI-green until lint, typecheck, tests and production build all complete.
+- Production remains locked: no owner email allowlist is configured, and no production data ingestion or deployment has been performed.
