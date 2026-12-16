@@ -378,3 +378,51 @@ Create the minimal application skeleton and test configuration only after select
 ### Actual coverage status
 - Source existence and formats have been inspected, but no historical archive has yet been downloaded into PUNTER's runtime or database. No independent coverage matrix or accepted result count exists yet.
 - Next: implement automated source discovery/download and a coverage manifest for OpenFootball regional repositories plus the 1.2M-match ODC-By parquet archive; then measure parsed/accepted/rejected rows per competition/season and import into the dedicated database once provisioned.
+
+
+## 2026-12-16 — Historical archive download, coverage audit and first trained baseline
+
+### Successful historical data acquisition
+- GitHub Actions historical-data workflow run `49900759431` completed successfully. Artifact `punter-openfootball-historical-bootstrap` (run SHA `8da61edc`) contains normalized results, source coverage and the trained model seed. Artifact retention is 30 days; it is a temporary bootstrap artifact, not yet persisted in the PUNTER database.
+- Downloaded and normalized `schochastics/football-data` Parquet archive:
+  - 1,309,501 source rows.
+  - 1,293,768 accepted regulation-time results.
+  - 224 competitions and 13,815 teams.
+  - Historical span 1888-09-08 through 2025-09-30.
+  - Excluded 1,627 extra-time/penalty records and 14,106 invalid/incomplete records.
+  - Source licence: Open Data Commons Attribution (ODC-By) 1.0; attribution preserved in normalized records and coverage report.
+- Downloaded five OpenFootball repositories: world, England, Europe, South America and World Cup.
+  - 877 text files inspected.
+  - 117,954 dated regulation-time results accepted across 423 competition labels and 73 season labels.
+  - 227 annotated score rows excluded.
+  - 271 malformed/unresolved date rows and 1,909 score rows without individual match dates separated from chronological training.
+  - No exact cross-source duplicates or score conflicts within this OpenFootball batch.
+  - Source licence recorded as CC0/public domain.
+- Nigeria coverage includes both top-flight and National League seasons, including 2025-26 results. The archive contains 379 accepted NPFL and 266 accepted NNL results for 2025-26. Some older Nigeria seasons contain incomplete coverage; use per-season counts rather than assuming full-season completeness.
+- OpenFootball date parser now supports compact day-month dates, timed matchday headers, half-time score suffixes, source date-range bounds, and date-less tournament files as a separate non-chronological category.
+
+### First historical model trained and prequentially backtested
+- Added `scripts/train-historical-baseline.py` and wired it into the historical-data GitHub Actions workflow.
+- Model: venue-split, exponentially decayed Poisson goal model plus Elo 1X2 model; initial 50/50 Poisson-Elo ensemble. Half-life 730 days, five-match shrinkage, Elo K=20 and home advantage 60.
+- Backtest is chronological and predicts every fixture on a date before settling any fixture from that same date, preventing same-day result leakage.
+- 2018-01-01 through 2025-09-30 evaluation sample: 280,090 fixtures. Historical state includes 1,293,768 accepted results, 224 competitions and 13,815 teams.
+- Observed overall hit rates:
+  - 1X2 Poisson: 51.21%; Elo: 51.22%; 50/50 ensemble: 51.65%.
+  - BTTS: 55.20%.
+  - Over 1.5: 71.61%.
+  - Over 2.5: 59.06%.
+  - Over 3.5: 73.09%.
+- Ensemble log loss improved from 0.9927 (Poisson) to 0.9886 (ensemble). Calibration error and per-market probability bins are stored in the model artifact.
+- Exploratory high-confidence bins show higher hit rates on smaller subsets (for example, 1X2 ensemble confidence >=0.80: 88.67% on 4,173 fixtures; Over 1.5 probability >=0.90: 90.81% on 12,225 fixtures; Under 3.5 probability <=0.10: 87.57% on 14,897 fixtures). These thresholds were inspected after the same backtest and are **not** independent validation; do not use them as live accuracy claims until thresholds are frozen on a validation period and confirmed on a later untouched holdout.
+- This is an initial baseline, not a finished 80%-accurate production model. BTTS is visibly overconfident in high-probability bins and needs calibration/features. The Elo blend improves 1X2 only modestly.
+- The current trained model uses the 1.293M-match Parquet archive only and is trained through 2025-09-30. OpenFootball's 117,954 results, including later 2025-26 results, are not yet merged into the model training set. Source identity reconciliation and a separate 2024-25/2025-26 holdout remain next.
+
+### Verification
+- Historical acquisition workflow `49900759431` completed successfully, including archive checkouts, Parquet normalization, OpenFootball coverage audit, model training and artifact upload.
+- The first CI failure after the timed-date parser work was a syntax issue in an intermediate script revision; that revision was superseded. Current branch CI runs must be judged by the latest commit, not the superseded failed run.
+- No PUNTER database import has occurred because the Vercel-managed Neon resource is not yet provisioned.
+
+### Database action still required
+- Vercel project `punter-ai` already exists and is linked to this repository with deployment disabled.
+- The only manual account action is to create the dedicated Neon Free resource from the Vercel Storage dashboard: https://vercel.com/dashboard/nexora-apparel/stores
+- Choose Neon → Free → Washington DC (`iad1`) → name `PUNTER-AI` → connect to project `punter-ai`. The Vercel-managed organisation rejects direct Neon MCP project creation, and no resource-provision action is exposed through the connected Vercel tools. Do not reuse any VELTRIX database.
