@@ -31,9 +31,9 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Audit production dependencies
+      - name: Audit all dependencies
         run: |
-          npm audit --omit=dev --json > npm-audit.json || true
+          npm audit --json > npm-audit.json || true
           node scripts/summarize-npm-audit.mjs
 
       - name: Lint
