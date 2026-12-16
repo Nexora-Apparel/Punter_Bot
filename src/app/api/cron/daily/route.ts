@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { SportScoreProvider } from "@/lib/providers/sportScore/provider";
 import { ingestSportScorePage } from "@/lib/ingestion/sportScore";
+import { generateDailyPredictions } from "@/lib/predictions/generate-daily";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -35,6 +36,13 @@ export async function GET(request: Request) {
     const provider = new SportScoreProvider();
     const page = await provider.fetchFixtures(fromUtc, toUtc);
     const ingestion = await ingestSportScorePage(page);
+    let predictionGeneration: Awaited<ReturnType<typeof generateDailyPredictions>> | null = null;
+    let predictionError: string | null = null;
+    try {
+      predictionGeneration = await generateDailyPredictions();
+    } catch (error) {
+      predictionError = error instanceof Error ? error.message : "Daily prediction generation failed.";
+    }
 
     return NextResponse.json({
       service: "punter-ai",
@@ -42,6 +50,8 @@ export async function GET(request: Request) {
       localDate: today,
       requestedWindowUtc: { from: fromUtc, to: toUtc },
       ingestion,
+      predictionGeneration,
+      predictionError,
       providerWarnings: provider.getLastNotices()
     });
   } catch (error) {
