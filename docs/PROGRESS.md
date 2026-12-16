@@ -241,3 +241,45 @@ Create the minimal application skeleton and test configuration only after select
 2. Implement idempotency and quarantine persistence behind repository interfaces.
 3. Reconcile the Drizzle schema against the ingestion specification before applying any migration.
 4. Resume Neon setup after the dedicated Free resource is provisioned through Vercel.
+
+
+## 2026-12-16 — Historical-first prediction requirement adopted
+
+### User requirements clarified
+- PUNTER AI must bootstrap from historical API/dataset results and be able to generate forecasts without waiting for 15–21 newly played matches.
+- Approximate 80% accuracy is an aspiration to measure, not a guarantee. Report market-specific hit rate, calibration, Brier score, log loss, uncertainty, and coverage honestly.
+- Initial markets: 1X2; BTTS Yes/No; Over/Under 1.5, 2.5, and 3.5 goals.
+- Every forecast is stored before kickoff; after a verified full-time result, settle it, log what went wrong/right, and update eligible model state under strict time-order controls.
+- The user wants a first usable private MVP within three calendar days, with the existing $0 constraint unchanged.
+
+### Historical source research
+- 5DollarFootballAPI documentation now distinguishes standard Free (last 3 months) from Community Access (last 12 months); Community's country pack and league scope still require account-specific verification.
+- The league fixtures endpoint is the provider's bulk historical entry point and supports season/date-range retrieval without the 24-hour window cap used by the general fixtures endpoint.
+- OpenFootball/football.db is a public-domain historical source candidate and lists Nigeria Premier Football League datasets. Coverage/completeness must be measured by season before acceptance.
+- World Football Database's published CC BY 4.0 subset describes 114,654 results across 57 competitions and competition-specific historical ranges through 2025-26. Attribution and row-level provenance must be retained.
+- StatsBomb Open Data is optional enrichment for selected competitions only.
+- Football-Data.co.uk is not accepted for model training until its applicable terms are reviewed; free download availability alone is insufficient.
+- Research sources: 5DollarFootballAPI docs/community/pricing; OpenFootball world repository; World Football Database Zenodo/Hugging Face dataset description; Football-Data.co.uk data page.
+
+### Architecture decision
+- Added `docs/PREDICTION_AND_LEARNING_STRATEGY.md` with historical backfill, source acceptance, three-model portfolio, market definitions, immutable predictions, per-result learning controls, walk-forward validation, and a three-day MVP timebox.
+- Appended a superseding historical-first requirement to `docs/ARCHITECTURE.md`; the earlier generic sequence must not be interpreted as requiring a new-match warm-up period.
+- Model portfolio: Dixon-Coles adjusted Poisson score model; Elo 1X2 model; regularized feature model enabled only when data volume supports it. Ensemble/calibration are market-specific and validated chronologically.
+- Continuous learning means updating Elo and decayed team statistics after every accepted result and evaluating bounded parameter updates. A single loss must not cause an uncontrolled model rewrite.
+- No future-data leakage; predictions are immutable; results only update model state after confirmed settlement.
+
+### Commits
+- Prediction/learning strategy: `5b1f4fa6430194784d62d2515fae7a53cdc31166`.
+- Architecture update: `44bb662e1616cc9170a3520300b19e1738180e3b`.
+
+### Verification / blockers
+- Documentation writes succeeded; code implementation, historical downloads/imports, live provider access, Neon provisioning, model training, backtests, and accuracy are not yet verified.
+- No claim of 80% accuracy is authorized.
+- Three-day target does not override licensing, authentication, data-quality, or CI requirements.
+
+### Immediate implementation order
+1. Inspect existing schema, prediction primitives, and provider adapter against the new requirements.
+2. Add historical dataset import/backfill contracts and coverage reporting.
+3. Implement Dixon-Coles and Elo model modules and all requested markets.
+4. Add immutable forecast snapshots, result settlement, learning ledger, and chronological evaluation.
+5. Run tests/build/CI and complete private-access/deployment checks.
