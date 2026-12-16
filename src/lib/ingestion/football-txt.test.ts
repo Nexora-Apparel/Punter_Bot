@@ -90,6 +90,24 @@ describe("parseFootballTxt", () => {
     ]);
   });
 
+
+  it("parses timed matchday headers and date ranges declared with plural Dates", () => {
+    const input = `= England | Premier League 2025/26
+# Dates Fri Aug 15 2025 - Sun May 24 2026 (282d)
+▪ Regular Season - 1
+Fri Aug 15 19:00 UTC+0 @ Anfield, Liverpool
+  Liverpool v Bournemouth 4-2 (1-0)
+Sat Aug 16 12:30 UTC+1 @ Villa Park, Birmingham
+  Aston Villa v Newcastle United 0-0 (0-0)
+`;
+    const result = parseFootballTxt(input, { sourceCode: "openfootball-england", season: "2025-26" });
+    expect(result.results).toHaveLength(2);
+    expect(result.fixtures.map((fixture) => fixture.kickoffAt)).toEqual([
+      "2025-08-15T00:00:00.000Z",
+      "2025-08-16T00:00:00.000Z"
+    ]);
+  });
+
   it("rejects missing year metadata rather than guessing", () => {
     const result = parseFootballTxt("= League\n  Sat Feb 1\n    A v B 1-0", { sourceCode: "x" });
     expect(result.results).toHaveLength(0);
