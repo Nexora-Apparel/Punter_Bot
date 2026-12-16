@@ -68,6 +68,28 @@ describe("parseFootballTxt", () => {
     ]);
   });
 
+
+  it("keeps every date inside the correct season year even when matchday dates are out of order", () => {
+    const input = `= League | Season 2023/2024
+# Date Sat Sep 30 2023 - Sun Jun 30 2024
+  Sat Sep 30 2023
+    First FC v Second FC 1-0
+  12.01.
+    Third FC v Fourth FC 2-1
+  23.06.
+    Fifth FC v Sixth FC 0-0
+  28.04.
+    Seventh FC v Eighth FC 3-2
+`;
+    const result = parseFootballTxt(input, { sourceCode: "openfootball-world" });
+    expect(result.fixtures.map((fixture) => fixture.kickoffAt)).toEqual([
+      "2023-09-30T00:00:00.000Z",
+      "2024-01-12T00:00:00.000Z",
+      "2024-06-23T00:00:00.000Z",
+      "2024-04-28T00:00:00.000Z"
+    ]);
+  });
+
   it("rejects missing year metadata rather than guessing", () => {
     const result = parseFootballTxt("= League\n  Sat Feb 1\n    A v B 1-0", { sourceCode: "x" });
     expect(result.results).toHaveLength(0);
