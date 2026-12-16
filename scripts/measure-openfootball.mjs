@@ -51,7 +51,7 @@ for (const file of files) {
   const competition = header.split("|")[0]?.trim() || path.basename(file);
   const filenameSeason = path.basename(file).match(/^(\d{4}(?:-\d{2})?)/)?.[1] ?? "";
   const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
-  const year = Number((dateRange.match(/\b(19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
+  const year = Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
   let currentDate = null;
   let rows = 0, scored = 0, annotated = 0, badDate = 0;
   let earliestDate = null, latestDate = null;
