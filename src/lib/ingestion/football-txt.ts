@@ -16,6 +16,8 @@ export type FootballTxtParseResult = {
   rowsRead: number;
 };
 
+type SeasonBounds = { startYear: number; endYear: number };
+
 function stableId(parts: string[]): string {
   return parts.map((part) => part.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("|");
 }
@@ -23,7 +25,9 @@ function stableId(parts: string[]): string {
 function parseFootballDate(
   value: string,
   fallbackYear: number,
-  previousMonth: number | null
+  previousMonth: number | null,
+  seasonBounds: SeasonBounds | null,
+  seasonStartMonth: number | null
 ): { iso: string; month: number; year: number } | null {
   const weekday = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
   const numeric = value.trim().match(/^(\d{1,2})\.(\d{1,2})\.?$/);
@@ -46,10 +50,29 @@ function parseFootballDate(
   }
 
   if (month === undefined || month < 0 || month > 11) return null;
-  if (!explicitYear && previousMonth !== null && month < previousMonth && previousMonth - month > 5) year += 1;
+  if (!explicitYear && seasonBounds && seasonStartMonth !== null) {
+    year = month >= seasonStartMonth ? seasonBounds.startYear : seasonBounds.endYear;
+  } else if (!explicitYear && previousMonth !== null && month < previousMonth && previousMonth - month > 5) {
+    year += 1;
+  }
   const date = new Date(Date.UTC(year, month, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
   return { iso: date.toISOString(), month, year };
+}
+
+function parseSeasonBounds(season: string, dateRange: string): SeasonBounds | null {
+  const match = season.match(/\b((?:19|20)\d{2})[-/](\d{2}|\d{4})\b/);
+  if (!match) return null;
+  const startYear = Number(match[1]);
+  const endText = match[2];
+  let endYear = Number(endText);
+  if (endText.length === 2) {
+    endYear = Math.floor(startYear / 100) * 100 + endYear;
+    if (endYear < startYear) endYear += 100;
+  }
+  const rangeYears = [...dateRange.matchAll(/\b(?:19|20)\d{2}\b/g)].map((item) => Number(item[0]));
+  if (rangeYears.length >= 2 && rangeYears[0] === rangeYears[1]) return null;
+  return { startYear, endYear };
 }
 
 export function parseFootballTxt(input: string, options: FootballTxtOptions): FootballTxtParseResult {
@@ -61,6 +84,10 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
   const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
   const yearMatch = dateRange.match(/\b(?:19|20)\d{2}\b/);
   const fallbackYear = yearMatch ? Number(yearMatch[0]) : Number((season.match(/\b(?:19|20)\d{2}\b/) ?? [])[0]);
+  const seasonBounds = parseSeasonBounds(season, dateRange);
+  const dateRangeMonth = dateRange.match(/#\s*Date\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+\d{1,2}/i)?.[1]?.toLowerCase();
+  const monthIndex: Record<string, number> = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
+  let seasonStartMonth: number | null = dateRangeMonth ? monthIndex[dateRangeMonth] : null;
   const issues: HistoricalCsvIssue[] = [];
   const fixtures: HistoricalCsvFixture[] = [];
   const results: HistoricalCsvResult[] = [];
@@ -85,9 +112,10 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
 
     const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
     if (isDate) {
-      const parsed = parseFootballDate(trimmed, currentYear, previousMonth);
+      const parsed = parseFootballDate(trimmed, currentYear, previousMonth, seasonBounds, seasonStartMonth);
       currentDate = parsed?.iso ?? null;
       if (parsed) {
+        if (seasonStartMonth === null) seasonStartMonth = parsed.month;
         currentYear = parsed.year;
         previousMonth = parsed.month;
       } else {
