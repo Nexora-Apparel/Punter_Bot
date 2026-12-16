@@ -3,11 +3,20 @@ import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, teams } from "@/lib/db/schema";
 import { buildDailySlate } from "@/lib/domain/daily-slate";
+import { getOwnerSession } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const access = await getOwnerSession();
+  if (access.status === "not_configured") {
+    return NextResponse.json({ service: "punter-ai", status: "locked", reason: "owner_access_not_configured" }, { status: 503 });
+  }
+  if (access.status !== "authorized") {
+    return NextResponse.json({ service: "punter-ai", status: "unauthorized" }, { status: 401 });
+  }
+
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ service: "punter-ai", status: "degraded", reason: "database_not_configured" }, { status: 503 });
   }
