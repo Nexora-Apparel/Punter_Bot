@@ -1,0 +1,68 @@
+name: PUNTER AI Historical Data Acquisition
+
+on:
+  push:
+    branches: ["foundation/application-skeleton"]
+    paths:
+      - ".github/workflows/historical-data.yml"
+      - "scripts/measure-openfootball.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-and-measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout PUNTER AI
+        uses: actions/checkout@v4
+      - name: Checkout OpenFootball world archive
+        uses: actions/checkout@v4
+        with:
+          repository: openfootball/world
+          ref: master
+          path: datasets/world
+          fetch-depth: 1
+      - name: Checkout OpenFootball England archive
+        uses: actions/checkout@v4
+        with:
+          repository: openfootball/england
+          ref: master
+          path: datasets/england
+          fetch-depth: 1
+      - name: Checkout OpenFootball Europe archive
+        uses: actions/checkout@v4
+        with:
+          repository: openfootball/europe
+          ref: master
+          path: datasets/europe
+          fetch-depth: 1
+      - name: Checkout OpenFootball South America archive
+        uses: actions/checkout@v4
+        with:
+          repository: openfootball/south-america
+          ref: master
+          path: datasets/south-america
+          fetch-depth: 1
+      - name: Checkout OpenFootball World Cup archive
+        uses: actions/checkout@v4
+        with:
+          repository: openfootball/worldcup
+          ref: master
+          path: datasets/worldcup
+          fetch-depth: 1
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Downloaded archive coverage audit
+        run: node scripts/measure-openfootball.mjs datasets coverage
+      - name: Upload normalized historical results and coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: punter-openfootball-historical-bootstrap
+          path: coverage/
+          if-no-files-found: error
+          retention-days: 30
