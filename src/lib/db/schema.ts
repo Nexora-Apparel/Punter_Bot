@@ -112,6 +112,27 @@ export const matchResults = pgTable("match_results", {
   check("match_results_away_goals_nonnegative_ck", sql`${table.awayGoals} >= 0`)
 ]);
 
+
+export const resultConflicts = pgTable("result_conflicts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fixtureId: uuid("fixture_id").notNull().references(() => fixtures.id),
+  existingSourceRecordId: uuid("existing_source_record_id").references(() => sourceRecords.id),
+  candidateSourceRecordId: uuid("candidate_source_record_id").notNull().references(() => sourceRecords.id),
+  existingHomeGoals: integer("existing_home_goals").notNull(),
+  existingAwayGoals: integer("existing_away_goals").notNull(),
+  candidateHomeGoals: integer("candidate_home_goals").notNull(),
+  candidateAwayGoals: integer("candidate_away_goals").notNull(),
+  detectedAt: timestamp("detected_at", { withTimezone: true }).notNull().defaultNow(),
+  resolutionStatus: varchar("resolution_status", { length: 24 }).notNull().default("open"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolutionNote: text("resolution_note")
+}, (table) => [
+  uniqueIndex("result_conflicts_candidate_uq").on(
+    table.fixtureId, table.candidateSourceRecordId, table.candidateHomeGoals, table.candidateAwayGoals
+  ),
+  index("result_conflicts_status_detected_idx").on(table.resolutionStatus, table.detectedAt)
+]);
+
 export const ingestionRuns = pgTable("ingestion_runs", {
   id: uuid("id").defaultRandom().primaryKey(),
   sourceCode: varchar("source_code", { length: 80 }).notNull(),
