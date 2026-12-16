@@ -19,9 +19,9 @@ function parseDate(line, fallbackYear) {
   const day = Number(match[2]);
   const year = Number(match[3] ?? fallbackYear);
   if (month === undefined || !Number.isInteger(year)) return null;
-  const d = new Date(Date.UTC(year, month, day));
-  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month || d.getUTCDate() !== day) return null;
-  return d.toISOString().slice(0, 10);
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+  return date.toISOString().slice(0, 10);
 }
 
 async function walk(dir) {
@@ -41,7 +41,6 @@ for (const source of Object.keys(sourceMeta)) files.push(...await walk(path.join
 const matches = [];
 const coverage = [];
 
-
 for (const file of files) {
   const relative = path.relative(root, file).split(path.sep).join("/");
   const source = relative.split("/")[0];
@@ -53,7 +52,10 @@ for (const file of files) {
   const filenameSeason = path.basename(file).match(/^(\d{4}(?:-\d{2})?)/)?.[1] ?? "";
   const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
   const year = Number((dateRange.match(/\b(19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
-  let currentDate = null, rows = 0, scored = 0, annotated = 0, badDate = 0;\n  let earliestDate = null, latestDate = null;
+  let currentDate = null;
+  let rows = 0, scored = 0, annotated = 0, badDate = 0;
+  let earliestDate = null, latestDate = null;
+
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
@@ -66,6 +68,7 @@ for (const file of files) {
     if (!match) continue;
     rows++;
     if (!currentDate) { badDate++; continue; }
+
     const item = {
       source: meta.repo, licence: meta.licence, sourceFile: relative,
       competition, season: filenameSeason || String(year), date: currentDate,
@@ -73,51 +76,56 @@ for (const file of files) {
       homeGoals: Number(match[3]), awayGoals: Number(match[4]),
       annotation: match[5]?.trim() ?? null
     };
-    if (item.annotation) annotated++;
-    else { scored++; matches.push(item); }
+    if (item.annotation) {
+      annotated++;
+    } else {
+      scored++;
+      matches.push(item);
+      if (!earliestDate || currentDate < earliestDate) earliestDate = currentDate;
+      if (!latestDate || currentDate > latestDate) latestDate = currentDate;
+    }
   }
+
   coverage.push({
     source: meta.repo, licence: meta.licence, file: relative, competition,
     season: filenameSeason || (Number.isInteger(year) ? String(year) : "unknown"),
     rowsRead: rows, acceptedRegulationResults: scored,
     annotatedExcluded: annotated, dateParseErrors: badDate,
-    earliestDate: null, latestDate: null
+    earliestDate, latestDate
   });
-  const inFile = matches.filter((m) => m.sourceFile === relative);
-  if (inFile.length) {
-    coverage[coverage.length - 1].earliestDate = inFile.reduce((a,b)=>a.date<b.date?a:b).date;
-    coverage[coverage.length - 1].latestDate = inFile.reduce((a,b)=>a.date>b.date?a:b).date;
-  }
 }
 
-const seen = new Map(), conflicts = [];
+const seen = new Map();
+const conflicts = [];
 let duplicates = 0;
 for (const match of matches) {
-  const key = [match.competition,match.season,match.date,match.home.toLowerCase(),match.away.toLowerCase()].join("|");
+  const key = [match.competition, match.season, match.date, match.home.toLowerCase(), match.away.toLowerCase()].join("|");
   const prior = seen.get(key);
   if (!prior) seen.set(key, match);
   else if (prior.homeGoals === match.homeGoals && prior.awayGoals === match.awayGoals) duplicates++;
   else conflicts.push({ key, first: prior, conflicting: match });
 }
+
 const summary = {
   generatedAt: new Date().toISOString(),
-  sourceRepositories: [...new Set(coverage.map((x)=>x.source))],
+  sourceRepositories: [...new Set(coverage.map((item) => item.source))],
   filesInspected: coverage.length,
-  rowsRead: coverage.reduce((n,x)=>n+x.rowsRead,0),
+  rowsRead: coverage.reduce((total, item) => total + item.rowsRead, 0),
   acceptedRegulationResultsBeforeCrossSourceDedup: matches.length,
   exactCrossSourceDuplicates: duplicates,
   uniqueExactIdentityResults: seen.size,
   scoreConflicts: conflicts.length,
-  annotatedRowsExcluded: coverage.reduce((n,x)=>n+x.annotatedExcluded,0),
-  dateParseErrors: coverage.reduce((n,x)=>n+x.dateParseErrors,0),
-  competitions: [...new Set(coverage.map((x)=>x.competition))].sort(),
-  seasons: [...new Set(coverage.map((x)=>x.season))].sort()
+  annotatedRowsExcluded: coverage.reduce((total, item) => total + item.annotatedExcluded, 0),
+  dateParseErrors: coverage.reduce((total, item) => total + item.dateParseErrors, 0),
+  competitions: [...new Set(coverage.filter((item) => item.acceptedRegulationResults > 0).map((item) => item.competition))].sort(),
+  seasons: [...new Set(coverage.filter((item) => item.acceptedRegulationResults > 0).map((item) => item.season))].sort()
 };
-await mkdir(output,{recursive:true});
-await writeFile(path.join(output,"coverage.json"),JSON.stringify({summary,coverage,conflicts},null,2));
-await writeFile(path.join(output,"historical-results.jsonl"),matches.map((x)=>JSON.stringify(x)).join("\n")+"\n");
-console.log(JSON.stringify(summary,null,2));
-if (!files.length) {
-  console.error("No Football.TXT source files were found. Check source checkout paths.");
-  process.exitCode=1;
+
+await mkdir(output, { recursive: true });
+await writeFile(path.join(output, "coverage.json"), JSON.stringify({ summary, coverage, conflicts }, null, 2));
+await writeFile(path.join(output, "historical-results.jsonl"), matches.map((item) => JSON.stringify(item)).join("\n") + "\n");
+console.log(JSON.stringify(summary, null, 2));
+if (!files.length || matches.length === 0) {
+  console.error("No valid Football.TXT results were parsed. Check source checkout paths and parser rules.");
+  process.exitCode = 1;
 }
