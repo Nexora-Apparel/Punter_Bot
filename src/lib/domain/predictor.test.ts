@@ -75,6 +75,16 @@ describe("historical model inference", () => {
     expect(forecast.markets.overUnder15.status).toBe("insufficient_history");
   });
 
+  it("rejects an invalid ensemble weight instead of emitting invalid probabilities", () => {
+    const invalid: HistoricalModelArtifact = {
+      ...artifact,
+      summary: { ...artifact.summary, ensembleEloWeight: 1.5 }
+    };
+    expect(() => predictFromHistoricalModel({
+      artifact: invalid, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    })).toThrow(RangeError);
+  });
+
   it("rejects unknown competitions and identical teams", () => {
     expect(() => predictFromHistoricalModel({
       artifact, competition: "unknown-league", homeTeam: "A", awayTeam: "B"
