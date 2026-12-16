@@ -138,7 +138,7 @@ export function parseHistoricalResultsCsv(input: string, options: HistoricalCsvO
     ["date", dateIndex], ["home team", homeIndex], ["away team", awayIndex],
     ["home goals", homeGoalsIndex], ["away goals", awayGoalsIndex]
   ];
-  const missing = required.filter(([, column]) => column < 0).map(([name]) => name);
+  const missing = required.filter((entry) => entry[1] < 0).map((entry) => String(entry[0]));
   if (missing.length) {
     return {
       fixtures: [], results: [],
