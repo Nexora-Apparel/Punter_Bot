@@ -1,11 +1,55 @@
-const sections = [
-  { title: "Fixtures", description: "Upcoming matches and source verification.", status: "Not connected" },
-  { title: "Predictions", description: "Independent model forecasts after validation.", status: "Not enabled" },
-  { title: "Results", description: "Settled outcomes and immutable prediction history.", status: "Awaiting data" },
-  { title: "Performance", description: "Calibration, Brier score, log loss and market results.", status: "Awaiting samples" }
-];
+import { desc, sql } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { getDatabase } from "@/lib/db";
+import { fixtures, matchResults, modelVersions, predictions, sources } from "@/lib/db/schema";
+import { getOwnerSession } from "@/lib/auth/guard";
+import { SignOutButton } from "@/app/sign-out-button";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const access = await getOwnerSession();
+  if (access.status === "not_configured") redirect("/setup-required");
+  if (access.status === "unauthenticated") redirect("/sign-in");
+  if (access.status === "forbidden") redirect("/access-denied");
+
+  let metrics = {
+    sources: 0,
+    fixtures: 0,
+    results: 0,
+    forecasts: 0,
+    modelVersion: "No trained model"
+  };
+
+  if (process.env.DATABASE_URL) {
+    try {
+      const db = getDatabase();
+      const [sourceCount, fixtureCount, resultCount, predictionCount, model] = await Promise.all([
+        db.select({ count: sql<number>`count(*)::int` }).from(sources).where(sql`enabled = true`),
+        db.select({ count: sql<number>`count(*)::int` }).from(fixtures),
+        db.select({ count: sql<number>`count(*)::int` }).from(matchResults),
+        db.select({ count: sql<number>`count(*)::int` }).from(predictions),
+        db.select({ version: modelVersions.version }).from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1)
+      ]);
+      metrics = {
+        sources: Number(sourceCount[0]?.count ?? 0),
+        fixtures: Number(fixtureCount[0]?.count ?? 0),
+        results: Number(resultCount[0]?.count ?? 0),
+        forecasts: Number(predictionCount[0]?.count ?? 0),
+        modelVersion: model[0]?.version ?? "No trained model"
+      };
+    } catch {
+      // Keep the private dashboard available while exposing the database as unverified.
+    }
+  }
+
+  const sections = [
+    { title: "Fixtures", description: "Daily fixtures with source freshness, competition coverage and kickoff verification.", status: metrics.fixtures ? "Stored and awaiting forecast gates" : "No fixtures imported" },
+    { title: "Predictions", description: "Independent Poisson, Elo and calibrated market probabilities.", status: metrics.forecasts ? "Forecast records stored" : "Publication remains gated" },
+    { title: "Results", description: "Confirmed full-time results, immutable settlement and conflict quarantine.", status: metrics.results ? "Results stored" : "Awaiting verified results" },
+    { title: "Performance", description: "Chronological accuracy, Brier score, log loss, calibration and coverage.", status: "Research metrics; no accuracy guarantee" }
+  ];
+
   return (
     <main className="shell">
       <header className="topbar">
@@ -14,28 +58,28 @@ export default function HomePage() {
           <p className="eyebrow">PRIVATE FOOTBALL ANALYTICS</p>
           <h1>PUNTER AI</h1>
         </div>
-        <span className="environment">FOUNDATION</span>
+        <span className="environment">PRIVATE</span>
+        <SignOutButton />
       </header>
 
       <section className="intro">
         <p className="eyebrow">PROJECT COMMAND CENTRE</p>
         <h2>Build decisions from verified match data.</h2>
         <p className="intro-copy">
-          PUNTER AI is being built as an independent football analysis platform.
-          Forecasts remain disabled until the data pipeline and model pass validation.
+          Signed in as {access.session.user.email}. Forecast publication remains disabled for any market that has not passed its data and calibration gates.
         </p>
       </section>
 
-      <section className="metrics" aria-label="Project status">
-        <article><span>Data sources</span><strong>0 verified</strong></article>
-        <article><span>Stored fixtures</span><strong>0</strong></article>
-        <article><span>Published forecasts</span><strong>0</strong></article>
-        <article><span>Operating budget</span><strong>$0</strong></article>
+      <section className="metrics" aria-label="Live database status">
+        <article><span>Enabled sources</span><strong>{metrics.sources}</strong></article>
+        <article><span>Stored fixtures</span><strong>{metrics.fixtures.toLocaleString("en-US")}</strong></article>
+        <article><span>Verified results</span><strong>{metrics.results.toLocaleString("en-US")}</strong></article>
+        <article><span>Forecast records</span><strong>{metrics.forecasts.toLocaleString("en-US")}</strong></article>
       </section>
 
       <section className="section-heading">
         <div><p className="eyebrow">WORKSPACE</p><h2>System modules</h2></div>
-        <span className="muted">Early foundation</span>
+        <span className="muted">{metrics.modelVersion}</span>
       </section>
 
       <section className="module-grid">
@@ -50,7 +94,7 @@ export default function HomePage() {
 
       <footer>
         <span>PUNTER AI · PRIVATE INSTANCE</span>
-        <span>Provider integrations are not connected. Source attribution will be shown when required.</span>
+        <span>Only verified data enters training or result settlement. Attribution is displayed where source terms require it.</span>
       </footer>
     </main>
   );
