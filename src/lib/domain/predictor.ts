@@ -174,7 +174,7 @@ export function predictFromHistoricalModel(args: {
   const elo = predictElo1X2(
     { home: homeTeam.eloRating, away: awayTeam.eloRating },
     {
-      homeAdvantage: args.artifact.summary.eloHomeAdvantage ?? 60,
+      homeAdvantage: 0,
       drawProbability: competition.drawRate,
       scale: 400
     }
