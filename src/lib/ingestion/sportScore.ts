@@ -217,7 +217,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
           if (fixture.status === "finished") {
             const result = mapSportScoreResult(raw);
             const [existingResult] = await tx.select({
-              id: matchResults.id, homeGoals: matchResults.homeGoals,
+              fixtureId: matchResults.fixtureId, homeGoals: matchResults.homeGoals,
               awayGoals: matchResults.awayGoals, sourceRecordId: matchResults.sourceRecordId
             }).from(matchResults).where(eq(matchResults.fixtureId, fixtureId)).limit(1);
             if (!existingResult) {
