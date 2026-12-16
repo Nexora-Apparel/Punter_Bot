@@ -66,9 +66,23 @@ export function buildScorelineMatrix(
 
 export function deriveMarketProbabilities(matrix: Scoreline[]): MarketProbabilities {
   if (matrix.length === 0) throw new RangeError("scoreline matrix cannot be empty");
+  const seen = new Set<string>();
+  for (const score of matrix) {
+    if (
+      !Number.isInteger(score.homeGoals) || score.homeGoals < 0 ||
+      !Number.isInteger(score.awayGoals) || score.awayGoals < 0 ||
+      !Number.isFinite(score.probability) || score.probability < 0 || score.probability > 1
+    ) {
+      throw new RangeError("scoreline entries must contain valid goal counts and probabilities in [0, 1]");
+    }
+    const key = `${score.homeGoals}:${score.awayGoals}`;
+    if (seen.has(key)) throw new RangeError("scoreline matrix cannot contain duplicate scorelines");
+    seen.add(key);
+  }
+
   const total = matrix.reduce((sum, score) => sum + score.probability, 0);
-  if (Math.abs(total - 1) > 1e-8) {
-    throw new RangeError("scoreline probabilities must sum to 1");
+  if (!Number.isFinite(total) || Math.abs(total - 1) > 1e-8) {
+    throw new RangeError("scoreline probabilities must be finite and sum to 1");
   }
 
   const homeWin = matrix.filter((s) => s.homeGoals > s.awayGoals).reduce((sum, s) => sum + s.probability, 0);
