@@ -51,3 +51,18 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10
   .section-heading { align-items: start; gap: 12px; }
   .section-heading .muted { padding-top: 15px; text-align: right; }
 }
+
+.auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.auth-card { width: min(100%, 420px); padding: 30px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 24px 70px #0007; }
+.auth-card h1 { margin: 8px 0 34px; font-size: 22px; }
+.auth-card h2 { margin: 0 0 10px; font-size: 24px; }
+.auth-copy { color: var(--muted); font-size: 13px; line-height: 1.65; }
+.auth-form { display: grid; gap: 10px; margin-top: 24px; }
+.auth-form label { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.auth-form input { width: 100%; padding: 13px 14px; border: 1px solid var(--border); border-radius: 9px; background: #0b1118; color: var(--text); font: inherit; }
+.auth-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.auth-form button, .sign-out-button { border: 0; border-radius: 9px; background: var(--accent); color: #07130e; font-weight: 700; cursor: pointer; }
+.auth-form button { margin-top: 12px; padding: 13px; }
+.auth-form button:disabled, .sign-out-button:disabled { cursor: wait; opacity: .65; }
+.auth-error { color: #ff9b9b; font-size: 12px; }
+.sign-out-button { margin-left: auto; padding: 9px 12px; font-size: 11px; }
