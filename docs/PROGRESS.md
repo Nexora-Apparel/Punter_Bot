@@ -349,3 +349,32 @@ Create the minimal application skeleton and test configuration only after select
 - Added tests for multi-competition rows and exclusion of extra-time/penalty scores.
 - Commits: parser extension `b4a3ff64a6bade457872a0e42de6476b47f0f2d5`; tests `67173490e4523b760854e9b25c7293f006defd64`.
 - Verification remains pending: GitHub Actions has not produced a workflow run for the latest progress checkpoint; no local test execution is available yet.
+
+
+## 2026-12-16 — CI diagnosis, OpenFootball source inspection, Vercel project provisioning
+
+### CI findings and correction
+- Confirmed GitHub Actions workflow is active and has been triggering on pushes and PR updates. The earlier "no workflow run" diagnosis was incorrect; the runs were present but had not been inspected.
+- Latest failing run before correction: `49897173614`, failed at TypeScript typecheck (lint succeeded; tests/build skipped).
+- Root cause in `src/lib/ingestion/csv-results.ts`: consolidated archive metadata indices had been declared but not mapped into each row; optional competition/season values also flowed into required canonical fields; the required-column tuple inference mixed strings and numbers.
+- Corrected row-level competition/season mapping and typed the required-column index list. Fix commit: `8988f761df1784f036e073b0f00fb35b28e1eb38`.
+- CI for this correction is running: push run `49898118868`; PR run `49898134827`. Do not mark green until typecheck, tests and build all complete successfully.
+- Several earlier commits failed for the same typecheck issue. Those failures are historical; the correction must be judged on the latest run.
+
+### OpenFootball archive inspection
+- Inspected the current `openfootball/world` repository tree and confirmed African source folders include Nigeria, Ghana, Egypt, Morocco, Algeria, Kenya, Malawi, Rwanda, Senegal, South Africa and Tanzania.
+- Confirmed Nigeria historical files exist beginning with `2003_ng1.txt`, `2004_ng1.txt`, `2005_ng1.txt`, then 2007-08 onward. The 2003 file declares 18 teams / 306 matches, but this is the upstream author's declared season total, not a PUNTER-ingested or independently validated count.
+- Inspected the actual Football.TXT syntax: competition header, date-range metadata, matchday headings, dated blocks and score rows. Rows marked `[awarded]` are present and must be excluded from ordinary regulation-time training unless independently adjudicated.
+- Added `src/lib/ingestion/football-txt.ts` and tests `src/lib/ingestion/football-txt.test.ts`. Parser supports header metadata, date blocks, match rows, source-scoped IDs, duplicate detection and exclusion of annotated scores.
+- Source repository: https://github.com/openfootball/world (CC0/public domain per its README).
+
+### Vercel project and Neon provisioning
+- Created Vercel project `punter-ai` in Nexora Apparel team, linked to `Nexora-Apparel/Punter_Bot`; explicitly set `deploy=false`. Project ID: `prj_ybQDsdmAHBp3AYyPehLfAqnQh6Kh`. No deployment was created.
+- Confirmed the installed Neon Marketplace integration configuration `icfg_T37vl1wEgvFG6tdtOe4qRFvT` is on the Free plan: 1 GB storage/project, 100 CU-hours/project, no payment method required; available region options include `iad1` (Washington DC).
+- Direct Neon `create_project` was attempted with the correct Vercel-managed org and rejected by Neon: `organization is managed by Vercel`. The Neon MCP project-creation endpoint cannot create resources in this Vercel-managed organization.
+- Vercel tools available in this session expose configuration/product inspection but no Marketplace resource-provision action. Therefore the database itself cannot be created from the currently exposed actions. Do not attempt to bypass the managed integration or create the PUNTER DB inside any VELTRIX project.
+- Manual step, when the user can log in: open https://vercel.com/dashboard/team_Lj9bVie6YVKgrQTBNNwj1ieu/stores ; Create Database → Neon → Free → region Washington DC (`iad1`) → resource name `PUNTER-AI`; leave optional Realtime off and Managed Auth off unless explicitly required. Connect it to Vercel project `punter-ai` and enable Production + Preview environment variables. The integration injects `DATABASE_URL` automatically. Do not paste the secret into chat.
+
+### Actual coverage status
+- Source existence and formats have been inspected, but no historical archive has yet been downloaded into PUNTER's runtime or database. No independent coverage matrix or accepted result count exists yet.
+- Next: implement automated source discovery/download and a coverage manifest for OpenFootball regional repositories plus the 1.2M-match ODC-By parquet archive; then measure parsed/accepted/rejected rows per competition/season and import into the dedicated database once provisioned.
