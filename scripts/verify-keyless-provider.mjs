@@ -92,7 +92,8 @@ function compareExpected(expected, actual) {
     const homeGoals = scoreInt(match.home_score ?? match.home_goals);
     const awayGoals = scoreInt(match.away_score ?? match.away_goals);
     matched.push(expectedMatch.home + " vs " + expectedMatch.away);
-    if (homeGoals !== expectedMatch.homeGoals || awayGoals !== expectedMatch.awayGoals) {
+    if (Number.isInteger(expectedMatch.homeGoals) && Number.isInteger(expectedMatch.awayGoals) &&
+        (homeGoals !== expectedMatch.homeGoals || awayGoals !== expectedMatch.awayGoals)) {
       scoreMismatches.push({
         match: expectedMatch.home + " vs " + expectedMatch.away,
         expected: [expectedMatch.homeGoals, expectedMatch.awayGoals],
@@ -168,7 +169,12 @@ function endpointSummary(name, result) {
     topLevelKeys: result.body ? Object.keys(result.body) : [],
     responseCount: result.body?.count ?? null,
     arrayShapes: result.body ? findArrays(result.body) : [],
-    matchSummary: summarizeMatches(matches, result.body?.count ?? null)
+    matchSummary: summarizeMatches(matches, result.body?.count ?? null),
+    matchPreview: matches.slice(0, 25).map((match) => ({
+      home: match.home, away: match.away,
+      homeScore: match.home_score ?? null, awayScore: match.away_score ?? null,
+      status: match.status, time: match.time
+    }))
   };
 }
 
