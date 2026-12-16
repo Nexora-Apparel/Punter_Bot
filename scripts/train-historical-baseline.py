@@ -272,9 +272,11 @@ def main():
     for competition_id, competition_name in enumerate(competition_names):
         league_home = competition_stats[competition_id, 0] / max(competition_stats[competition_id, 2], 1e-9)
         league_away = competition_stats[competition_id, 1] / max(competition_stats[competition_id, 2], 1e-9)
+        draw_rate = float(competition_stats[competition_id, 3] / max(competition_stats[competition_id, 2], 1e-9))
         model_state[str(competition_name)] = {
             "leagueHomeGoals": float(league_home),
             "leagueAwayGoals": float(league_away),
+            "drawRate": draw_rate,
             "matchesEffective": float(competition_stats[competition_id, 2]),
             "teams": {},
         }
