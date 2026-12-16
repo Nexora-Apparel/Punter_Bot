@@ -28,5 +28,6 @@ describe("Poisson probability foundation", () => {
     expect(markets.bttsYes + markets.bttsNo).toBeCloseTo(1, 10);
     expect(markets.over15 + markets.under15).toBeCloseTo(1, 10);
     expect(markets.over25 + markets.under25).toBeCloseTo(1, 10);
+    expect(markets.over35 + markets.under35).toBeCloseTo(1, 10);
   });
 });
