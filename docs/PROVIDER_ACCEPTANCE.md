@@ -94,3 +94,5 @@ A manual GitHub Actions workflow is now available at `.github/workflows/provider
 5. Inspect the JSON report and confirm Nigeria Premier Football League is present, its current season is returned, and verified finished scores extend into the required period.
 
 The workflow does not expose or echo the key. Its output is metadata and aggregate counts only. It is deliberately separate from the regular CI workflow. This step validates provider access; it does not import data or authorize production publication.
+
+**Workflow visibility note:** GitHub only exposes a manually dispatchable workflow after its workflow file exists on the repository's default branch. This workflow is currently on `foundation/application-skeleton`; merge PR #1 after required review/checks before expecting it to appear under Actions. The repository secret can be created beforehand. Do not merge solely to unlock provider testing; preserve the normal review and CI gate.
