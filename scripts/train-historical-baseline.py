@@ -10,7 +10,10 @@ from numba import njit
 
 INPUT = sys.argv[1]
 OUTPUT = sys.argv[2] if len(sys.argv) > 2 else "coverage/initial-model.json"
-EVALUATION_START = np.datetime64("2018-01-01").astype("datetime64[D]").astype(np.int32)
+EVALUATION_START_TEXT = os.environ.get("PUNTER_EVAL_START", "2018-01-01")
+EVALUATION_END_TEXT = os.environ.get("PUNTER_EVAL_END", "2025-12-31")
+EVALUATION_START = np.datetime64(EVALUATION_START_TEXT).astype("datetime64[D]").astype(np.int32)
+EVALUATION_END = np.datetime64(EVALUATION_END_TEXT).astype("datetime64[D]").astype(np.int32)
 HALF_LIFE_DAYS = 730.0
 SHRINK_GAMES = 5.0
 BASE_HOME_GOALS = 1.45
@@ -37,7 +40,7 @@ def poisson_probabilities(rate, output):
 
 
 @njit
-def record_1x2(metrics, calibration, metric_index, p_home, p_draw, p_away, actual):
+def record_1x2(metrics, calibration, confidence_calibration, metric_index, p_home, p_draw, p_away, actual):
     metric = metrics[metric_index]
     metric[0] += 1.0
     predicted = 0 if p_home >= p_draw and p_home >= p_away else 1 if p_draw >= p_away else 2
@@ -56,6 +59,9 @@ def record_1x2(metrics, calibration, metric_index, p_home, p_draw, p_away, actua
     calibration[metric_index, confidence_bin, 0] += confidence
     calibration[metric_index, confidence_bin, 1] += correct
     calibration[metric_index, confidence_bin, 2] += 1.0
+    confidence_calibration[metric_index, confidence_bin, 0] += confidence
+    confidence_calibration[metric_index, confidence_bin, 1] += correct
+    confidence_calibration[metric_index, confidence_bin, 2] += 1.0
 
 @njit
 def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_goals, away_goals, competition_count, team_count):
@@ -76,6 +82,7 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
     metrics = np.zeros((7, 6), np.float64)
     # Per-market/bin: predicted probability (or max 1X2 confidence), observed success, count.
     calibration = np.zeros((7, BIN_COUNT, 3), np.float64)
+    confidence_calibration = np.zeros((7, BIN_COUNT, 3), np.float64)
     home_pmf = np.zeros(MAX_GOALS + 1, np.float64)
     away_pmf = np.zeros(MAX_GOALS + 1, np.float64)
 
@@ -131,7 +138,7 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
             elo_expected = 1.0 / (1.0 + 10.0 ** (-((team_elo[home_id] + ELO_HOME_ADVANTAGE) - team_elo[away_id]) / 400.0))
             elo_expectations[row] = elo_expected
 
-            if date >= EVALUATION_START and competition_stats[competition, 2] >= 30.0:
+            if date >= EVALUATION_START and date <= EVALUATION_END and competition_stats[competition, 2] >= 30.0:
                 poisson_probabilities(expected_home, home_pmf)
                 poisson_probabilities(expected_away, away_pmf)
 
@@ -170,9 +177,9 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
                 p_home_ensemble = (1.0 - ENSEMBLE_ELO_WEIGHT) * p_home + ENSEMBLE_ELO_WEIGHT * p_home_elo
                 p_draw_ensemble = (1.0 - ENSEMBLE_ELO_WEIGHT) * p_draw + ENSEMBLE_ELO_WEIGHT * p_draw_elo
                 p_away_ensemble = (1.0 - ENSEMBLE_ELO_WEIGHT) * p_away + ENSEMBLE_ELO_WEIGHT * p_away_elo
-                record_1x2(metrics, calibration, 0, p_home, p_draw, p_away, actual_1x2)
-                record_1x2(metrics, calibration, 1, p_home_elo, p_draw_elo, p_away_elo, actual_1x2)
-                record_1x2(metrics, calibration, 2, p_home_ensemble, p_draw_ensemble, p_away_ensemble, actual_1x2)
+                record_1x2(metrics, calibration, confidence_calibration, 0, p_home, p_draw, p_away, actual_1x2)
+                record_1x2(metrics, calibration, confidence_calibration, 1, p_home_elo, p_draw_elo, p_away_elo, actual_1x2)
+                record_1x2(metrics, calibration, confidence_calibration, 2, p_home_ensemble, p_draw_ensemble, p_away_ensemble, actual_1x2)
 
                 probabilities = (p_btts, p_over15, p_over25, p_over35)
                 targets = (
@@ -197,6 +204,11 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
                     calibration[market + 3, probability_bin, 0] += probability
                     calibration[market + 3, probability_bin, 1] += target
                     calibration[market + 3, probability_bin, 2] += 1.0
+                    confidence = max(probability, 1.0 - probability)
+                    confidence_bin = min(BIN_COUNT - 1, int(confidence * BIN_COUNT))
+                    confidence_calibration[market + 3, confidence_bin, 0] += confidence
+                    confidence_calibration[market + 3, confidence_bin, 1] += correct
+                    confidence_calibration[market + 3, confidence_bin, 2] += 1.0
 
         # Settle and update only after all forecasts for the date have been made.
         for row in range(index, end):
@@ -223,7 +235,7 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
         competition_last_date[competition] = date
         index = end
 
-    return metrics, calibration, team_stats, competition_stats, team_elo
+    return metrics, calibration, confidence_calibration, team_stats, competition_stats, team_elo
 
 
 def main():
@@ -244,7 +256,7 @@ def main():
     dates = frame["date"].values.astype("datetime64[D]").astype(np.int32)
     order = np.lexsort((dates, competition_ids))
 
-    metrics, calibration, team_stats, competition_stats, team_elo = run_prequential_backtest(
+    metrics, calibration, confidence_calibration, team_stats, competition_stats, team_elo = run_prequential_backtest(
         competition_ids[order],
         dates[order],
         home_ids[order],
@@ -289,6 +301,8 @@ def main():
         metric = metrics[market_index]
         count = int(metric[0])
         bins = []
+        confidence_bins = []
+        selective_confidence = {}
         ece = 0.0
         for bin_index in range(BIN_COUNT):
             predicted_sum, observed_sum, bin_count = calibration[market_index, bin_index]
@@ -298,6 +312,20 @@ def main():
                 ece += (bin_count / max(count, 1)) * abs(mean_predicted - mean_observed)
                 bins.append({"lower": bin_index / BIN_COUNT, "upper": (bin_index + 1) / BIN_COUNT,
                              "count": int(bin_count), "meanPredicted": mean_predicted, "meanObserved": mean_observed})
+            confidence_sum, correct_sum, confidence_count = confidence_calibration[market_index, bin_index]
+            if confidence_count:
+                confidence_bins.append({"lower": bin_index / BIN_COUNT, "upper": (bin_index + 1) / BIN_COUNT,
+                                        "count": int(confidence_count), "meanConfidence": float(confidence_sum / confidence_count),
+                                        "accuracy": float(correct_sum / confidence_count)})
+        for threshold in (0.7, 0.8, 0.9):
+            selected_bins = [item for item in confidence_bins if item["lower"] >= threshold]
+            selected_count = sum(item["count"] for item in selected_bins)
+            selected_correct = sum(item["count"] * item["accuracy"] for item in selected_bins)
+            selective_confidence[str(threshold)] = {
+                "n": selected_count,
+                "accuracy": selected_correct / selected_count if selected_count else None,
+                "coverage": selected_count / count if count else None,
+            }
         market_metrics[market_name] = {
             "n": count,
             "accuracy": float(metric[1] / count) if count else None,
@@ -307,6 +335,8 @@ def main():
             "eventRate": float(metric[5] / count) if count and market_index > 2 else None,
             "expectedCalibrationError": float(ece) if count else None,
             "calibrationBins": bins,
+            "confidenceBins": confidence_bins,
+            "selectiveConfidence": selective_confidence,
         }
 
     summary = {
@@ -314,7 +344,8 @@ def main():
         "eloK": ELO_K,
         "eloHomeAdvantage": ELO_HOME_ADVANTAGE,
         "ensembleEloWeight": ENSEMBLE_ELO_WEIGHT,
-        "evaluationStart": "2018-01-01",
+        "evaluationStart": EVALUATION_START_TEXT,
+        "evaluationEnd": EVALUATION_END_TEXT,
         "halfLifeDays": HALF_LIFE_DAYS,
         "shrinkGames": SHRINK_GAMES,
         "trainingRows": int(row_count),
