@@ -671,3 +671,36 @@ Create the minimal application skeleton and test configuration only after select
 - Against the OpenFootball CC0 2025-12-28 NPFL sample: all 9/9 scores matched after resolving "Enugu Rangers International" to "Rangers International" and singular "Wikki Tourist" to "Wikki Tourists". No score disagreements remained.
 - Added those two explicit identity aliases to prediction-time team normalization and regression tests. These are verified alias mappings, not fuzzy merges.
 - This validates the keyless source for the sampled NPFL dates. Other competitions still require coverage and historical cross-checks before they are enabled for published predictions or training.
+
+
+## 2026-12-16 — Keyless provider, private auth, ingestion and forecast pipeline
+
+### Provider decision
+- Replaced the account/key-dependent 5DollarFootballAPI route with SportScore's anonymous public REST endpoint. No API key, registration, account activation, or country-pack selection is required.
+- Removed the old key-based workflow, diagnostic script and adapter from the active branch. The former provider acceptance document now explicitly marks that path retired.
+- Added `src/lib/providers/sportScore/client.ts`, `mapper.ts`, and `provider.ts`. Requests are sequential, retry HTTP 429 using Retry-After, enforce UTC day windows, parse digit-string scores strictly, require timezone-aware kickoff values, and mark a 200-record day as potentially incomplete.
+- The API's one-day fixture endpoint is capped at 200 records and can be filtered by competition/team/status. It does not provide a bulk season export.
+- Focused live checks: 200 global matches on 2026-12-16 (176 finished, 24 upcoming); 199 global finished results on 2025-12-16. These are sample-day checks, not proof of full global coverage.
+- NPFL acceptance cross-checks passed after explicit identity aliases: 8/8 results on 2026-12-13, 2/2 on 2026-12-14, 7/7 upcoming fixtures on 2026-12-20, and 9/9 NPFL historical scores on 2025-12-28 against OpenFootball CC0. No score disagreements remained. Alias mappings are "Enugu Rangers International" -> "Rangers International" and "Wikki Tourist" -> "Wikki Tourists".
+- The SportScore attribution link is now present in the dashboard footer. Broader competition-level verification remains mandatory before enabling other leagues for publication/training.
+
+### Data and model implementation
+- Added `result_conflicts` table and migration `0003_result_conflicts.sql`. The migration and its migration ledger entry were applied and verified on both production and Preview Neon branches.
+- Added `src/lib/ingestion/sportScore.ts`: source provenance, competition/team aliases, idempotent fixture linking, confirmed full-time result insertion, and immutable score-conflict quarantine. Existing results are never silently overwritten.
+- Added `src/lib/model/load-artifact.ts` to reconstruct the trained model from the 249 Neon competition snapshots.
+- Added `src/lib/predictions/generate-daily.ts` and private `/api/predictions/today`. It builds the Africa/Lagos daily slate, stores market-specific predictions, keeps BTTS gated, and avoids duplicate prediction rows for the same fixture/market/model version.
+- Added production-only daily cron route `/api/cron/daily`, scheduled at 05:00 UTC (06:00 WAT). It retrieves yesterday/today fixtures and results, ingests them, then attempts daily forecast generation. `CRON_SECRET` is configured as an encrypted Production-only Vercel environment variable; Preview has no cron secret and cannot write through the scheduled route.
+- Added a temporary Preview-only ingestion probe. It refuses to run unless `VERCEL_ENV=preview` and the isolated Preview database contains the unique `punter_preview_branch_probe` marker.
+
+### Authentication and deployment safety
+- Neon Auth is configured on both branches; email/password and Google OAuth are available through the shared provider. Sign-ups are disabled on both branches.
+- Vercel Preview and Production auth endpoint/cookie-secret variables are configured. The single-owner allowlist `PUNTER_OWNER_EMAIL` remains unset, so dashboard access is intentionally locked.
+- Preview branch marker exists only in Neon Preview. Production does not contain it. The runtime branch check has not yet been observed because the new Preview deployment has not yet been created.
+- No live fixtures/results have been imported into either branch. Production remains at 0 fixtures and 0 match results; Preview contains only the branch-probe marker.
+- No Preview or Production deployment has been created from the current branch. Production remains blocked on owner authentication and successful Preview branch verification.
+
+### CI status and next gates
+- CI on the preceding branch head `020fed...` passed lint, typecheck, unit tests and production build.
+- The newer combined ingestion/auth/health/probe changes are undergoing a fresh CI run; do not treat the current branch as green until that exact head completes successfully.
+- Next: resolve any CI failures; deploy a protected Preview; verify `/api/health` reports `preview-branch-confirmed`; execute the Preview-only NPFL ingestion probe twice and verify idempotent row counts; remove the temporary probe; then enable the production cron only after owner access is configured.
+- Historical model metrics remain unchanged: overall 1X2 accuracy 50.91%, BTTS 55.06%, Over 1.5 71.69%, Over 2.5 59.00%, Over 3.5 72.73% on the prior 2024–2025 holdout. The provider work does not itself improve model accuracy; no 80% overall claim is justified.
