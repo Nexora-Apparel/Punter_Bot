@@ -53,7 +53,7 @@ Nigeria is the intended country pack, but it is not accepted as covered until al
 5. Fixture and finished-result samples can be fetched and reconciled.
 6. The response rate limits match the expected Community allowance.
 
-**Important coverage uncertainty:** the public Community page says the selected country pack includes that country's top flight and, where priced, the second division. However, the separate public data-quality table labels Nigeria Premier League as Pro. The account-specific response must resolve this apparent plan/coverage discrepancy. Do not assume Nigeria Premier League access from the marketing description alone.
+**Current public evidence:** the provider's published Pro coverage catalogue explicitly lists Nigeria Premier Football League (league id shown on the public catalogue). Community Access separately states that a selected country pack includes that country's top flight and, where priced, the second division. This makes Nigeria a documented candidate country pack, but the account-specific `GET /leagues?country=NG&include=seasons` response remains the acceptance test. Do not assume access until the activated account returns the league.
 
 ## Adapter implementation
 
@@ -61,6 +61,12 @@ Nigeria is the intended country pack, but it is not accepted as covered until al
 - `src/lib/providers/fiveDollar/mapper.ts` — source-to-canonical fixture/result mapping.
 - `src/lib/providers/fiveDollar/provider.ts` — plan status, league catalogue, 24-hour fixture windows, and historical league fixtures.
 - Tests cover mapping, finished-result requirements, authentication, and rate-limit errors.
+
+## Commercial-use and model-training rights
+
+The provider's December 2026 Terms of Service explicitly permit use of API data in commercial websites, apps, models and internal tools, including displaying scores/statistics to end users and caching API responses. On Community Access, a public-facing PUNTER AI product must show the linked attribution text `Football data by 5DollarFootballAPI`. Raw API data must not be resold or redistributed as a competing feed. These terms are the basis for selecting this provider over free feeds whose terms prohibit AI training or commercial use. Re-check the live terms before ingestion if they change.
+
+Community Access currently documents 12 months of results/history, 300 requests/hour (maximum 20/minute), top-five leagues plus one country pack, and renewal every 12 months. This is sufficient in principle to backfill the missing October–December 2026 window as of 2026-12-16, but it is not a replacement for the older multi-year archive. The provider's current documentation says the standard Free plan has only three months of history.
 
 ## Activation and secret handling
 
