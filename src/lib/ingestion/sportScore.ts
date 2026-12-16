@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
 import {
   competitions, competitionAliases, fixtureSourceLinks, fixtures, ingestionRuns,
-  matchResults, predictionOutcomes, predictions as predictionRows, resultConflicts, sourceRecords, sources, teamAliases, teams
+  learningEvents, matchResults, predictionOutcomes, predictions as predictionRows, resultConflicts, sourceRecords, sources, teamAliases, teams
 } from "@/lib/db/schema";
 import { mapSportScoreResult } from "@/lib/providers/sportScore/mapper";
 import type { ProviderFixture, ProviderPage } from "@/lib/providers/contracts";
@@ -249,14 +249,17 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
             if (resultIsConsistent) {
               const pending = await tx.select({
                 predictionId: predictionRows.id,
+                modelVersionId: predictionRows.modelVersionId,
                 market: predictionRows.market,
-                inputSnapshot: predictionRows.inputSnapshot
+                inputSnapshot: predictionRows.inputSnapshot,
+                publishedAt: predictionRows.publishedAt
               }).from(predictionRows).innerJoin(
                 predictionOutcomes, eq(predictionRows.id, predictionOutcomes.predictionId)
               ).where(and(
                 eq(predictionRows.fixtureId, fixtureId),
                 eq(predictionOutcomes.settlementStatus, "pending")
               ));
+              const settledMarkets: Array<Record<string, unknown>> = [];
               for (const prediction of pending) {
                 const snapshot = prediction.inputSnapshot as Record<string, unknown> | null;
                 const selection = typeof snapshot?.selection === "string" ? snapshot.selection : "";
@@ -277,7 +280,28 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                   settledAt: new Date(),
                   settlementSourceRecordId: sourceRecord.id
                 }).where(eq(predictionOutcomes.predictionId, prediction.predictionId));
+                settledMarkets.push({
+                  predictionId: prediction.predictionId,
+                  market: prediction.market,
+                  selection,
+                  actualOutcome: outcome,
+                  correct: selection === outcome,
+                  published: prediction.publishedAt !== null
+                });
                 settledPredictions += 1;
+              }
+              if (settledMarkets.length > 0) {
+                await tx.insert(learningEvents).values({
+                  fixtureId,
+                  modelVersionId: pending[0].modelVersionId,
+                  eventType: "fixture_settlement",
+                  payload: {
+                    sourceCode: SOURCE_CODE,
+                    homeGoals: result.homeGoals,
+                    awayGoals: result.awayGoals,
+                    markets: settledMarkets
+                  }
+                }).onConflictDoNothing();
               }
             }
           }
