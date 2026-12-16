@@ -426,3 +426,15 @@ Create the minimal application skeleton and test configuration only after select
 - Vercel project `punter-ai` already exists and is linked to this repository with deployment disabled.
 - The only manual account action is to create the dedicated Neon Free resource from the Vercel Storage dashboard: https://vercel.com/dashboard/nexora-apparel/stores
 - Choose Neon → Free → Washington DC (`iad1`) → name `PUNTER-AI` → connect to project `punter-ai`. The Vercel-managed organisation rejects direct Neon MCP project creation, and no resource-provision action is exposed through the connected Vercel tools. Do not reuse any VELTRIX database.
+
+
+## 2026-12-16 — Multi-source merge and separated model evaluation
+
+- Added `scripts/merge-historical-sources.py` using SQLite-backed staging so the 1.29M-result archive and OpenFootball results can be reconciled without holding all raw records in memory.
+- Explicit competition mapping aligns known top-flight country keys and keeps separate divisions such as Nigeria National League distinct.
+- Team identity uses Unicode/punctuation normalization and a conservative common club-suffix rule only; no fuzzy auto-merges.
+- Exact duplicate fixture identities with matching scores collapse into one canonical result while retaining all source/licence provenance. Conflicting scores are quarantined into a separate JSONL file and excluded from training.
+- Updated historical workflow to merge before training, then run separate 2018-2023 validation and 2024-2025 untouched holdout evaluations. Added confidence-bin and selective-confidence metrics at 70%, 80% and 90% thresholds.
+- The new merged-data workflow run `49901589597` has completed both source downloads and coverage audit, completed source reconciliation, and is currently training the 2018-2023 validation model; the 2024-2025 holdout and artifact upload are queued.
+- Application CI on commit `726e5180` passed lint, typecheck, unit tests and production build.
+- No model metric from the merged archive is claimed until this workflow finishes and its artifact is inspected.
