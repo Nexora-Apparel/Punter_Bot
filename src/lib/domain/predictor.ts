@@ -27,6 +27,7 @@ export type HistoricalModelArtifact = {
     ensembleEloWeight?: number;
     eloK?: number;
     eloHomeAdvantage?: number;
+    dixonColesRho?: number;
   };
   modelState: Record<string, CompetitionStrength>;
   validationSummary?: Record<string, unknown>;
@@ -168,8 +169,9 @@ export function predictFromHistoricalModel(args: {
     competition.leagueAwayGoals * awayTeam.awayAttack * homeTeam.homeDefence
   );
 
-  // rho=0 until a competition-specific Dixon-Coles parameter is estimated on validation data.
-  const scorelineMatrix = buildDixonColesMatrix(expectedHome, expectedAway, 0, 12);
+  // Older artifacts remain compatible; a trained artifact may carry a validated rho.
+  const dixonColesRho = args.artifact.summary.dixonColesRho ?? 0;
+  const scorelineMatrix = buildDixonColesMatrix(expectedHome, expectedAway, dixonColesRho, 12);
   const poisson = deriveMarketProbabilities(scorelineMatrix);
   const elo = predictElo1X2(
     { home: homeTeam.eloRating, away: awayTeam.eloRating },
