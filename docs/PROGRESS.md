@@ -341,3 +341,11 @@ Create the minimal application skeleton and test configuration only after select
 2. Add canonical ingestion validation, source manifest, coverage report and conflict-aware deduplication.
 3. Implement historical team/competition feature estimation and walk-forward training from imported results.
 4. Execute tests/CI and correct any type or runtime failures before publication.
+
+
+### Historical archive parser extension
+- Extended the CSV importer to accept consolidated multi-competition archives with per-row `competition`/league and `season` columns, while retaining the single-competition import mode.
+- Added support for the common `full_time` flag used by large historical datasets: `F` is accepted as a regulation-time full-time result; extra-time (`E`) and penalty-shootout (`P`) score rows are rejected from ordinary 90-minute market training until a dedicated regulation-score mapping exists.
+- Added tests for multi-competition rows and exclusion of extra-time/penalty scores.
+- Commits: parser extension `b4a3ff64a6bade457872a0e42de6476b47f0f2d5`; tests `67173490e4523b760854e9b25c7293f006defd64`.
+- Verification remains pending: GitHub Actions has not produced a workflow run for the latest progress checkpoint; no local test execution is available yet.
