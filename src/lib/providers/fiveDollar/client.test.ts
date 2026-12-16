@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FiveDollarApiError, FiveDollarClient } from "./client";
+import { FiveDollarClient } from "./client";
 
 afterEach(() => {
   vi.unstubAllGlobals();
