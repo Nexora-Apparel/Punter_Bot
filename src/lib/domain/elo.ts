@@ -30,7 +30,7 @@ export function predictElo1X2(
   assertRating(ratings.home, "home rating");
   assertRating(ratings.away, "away rating");
 
-  const homeAdvantage = config.homeAdvantage ?? 60;
+  const homeAdvantage = config.homeAdvantage ?? 0;
   const drawProbability = config.drawProbability ?? 0.25;
   const scale = config.scale ?? 400;
   if (!Number.isFinite(homeAdvantage) || !Number.isFinite(scale) || scale <= 0) {
