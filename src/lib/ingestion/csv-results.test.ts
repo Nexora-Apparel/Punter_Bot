@@ -27,7 +27,7 @@ describe("parseHistoricalResultsCsv", () => {
   });
 
   it("rejects invalid scores, dates, and duplicate identities", () => {
-    const csv = "Date,HomeTeam,AwayTeam,FTHG,FTAG\n31/02/25,A,B,1,0\n01/03/25,A,B,-1,0\n01/03/25,A,B,2,0";
+    const csv = "Date,HomeTeam,AwayTeam,FTHG,FTAG\n31/02/25,A,B,1,0\n01/03/25,A,B,-1,0\n02/03/25,A,B,2,0\n02/03/25,A,B,2,0";
     const result = parseHistoricalResultsCsv(csv, options);
     expect(result.issues.map((issue) => issue.code)).toEqual(["INVALID_DATE", "INVALID_SCORE", "DUPLICATE_ROW"]);
     expect(result.results).toHaveLength(1);
