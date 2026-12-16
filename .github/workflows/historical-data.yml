@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   download-and-measure:
@@ -82,6 +82,35 @@ jobs:
         run: PUNTER_EVAL_START=2018-01-01 PUNTER_EVAL_END=2023-12-31 python scripts/train-historical-baseline.py coverage/merged-historical-results.jsonl.gz coverage/validation-2018-2023.json
       - name: Train and evaluate untouched recent holdout (2024-2025)
         run: PUNTER_EVAL_START=2024-01-01 PUNTER_EVAL_END=2025-12-31 python scripts/train-historical-baseline.py coverage/merged-historical-results.jsonl.gz coverage/holdout-2024-2025.json
+      - name: Build versioned model seed from validated artifact
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          validation = json.loads(Path("coverage/validation-2018-2023.json").read_text())
+          holdout = json.loads(Path("coverage/holdout-2024-2025.json").read_text())
+          merge = json.loads(Path("coverage/merge-report.json").read_text())
+          Path("data").mkdir(exist_ok=True)
+          seed = {
+              "summary": holdout["summary"],
+              "modelState": holdout["modelState"],
+              "validationSummary": validation["summary"]["metrics"],
+              "holdoutSummary": holdout["summary"]["metrics"],
+              "sourceMerge": merge
+          }
+          Path("data/model-state-seed.json").write_text(json.dumps(seed, separators=(",", ":")))
+          PY
+      - name: Commit refreshed model seed to development branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/model-state-seed.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data(model): refresh historical model state seed"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Upload normalized historical results, model seed and coverage
         uses: actions/upload-artifact@v4
         with:
