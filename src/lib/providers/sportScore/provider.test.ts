@@ -10,13 +10,13 @@ const fixture: SportScoreMatch = {
 describe("SportScore provider", () => {
   it("queries each UTC date intersecting a half-open time window", async () => {
     const getDayFixtures = vi.fn(async (date:string):Promise<SportScoreDayResponse> => ({
-      sport:"football",date,count:date==="2026-12-14"?1:0,matches:date==="2026-12-14"?[fixture]:[]
+      sport:"football",date,count:date==="2026-12-15"?1:0,matches:date==="2026-12-15"?[{...fixture,time:"2026-12-15T01:00:00+00:00"}]:[]
     }));
     const provider = new SportScoreProvider({getDayFixtures} as unknown as SportScoreClient);
     const page = await provider.fetchFixtures("2026-12-14T23:00:00Z","2026-12-15T23:00:00Z");
     expect(getDayFixtures).toHaveBeenCalledTimes(2);
     expect(page.records).toHaveLength(1);
-    expect(page.records[0].kickoffAt).toBe("2026-12-14T15:00:00.000Z");
+    expect(page.records[0].kickoffAt).toBe("2026-12-15T01:00:00.000Z");
     expect(page.complete).toBe(true);
   });
   it("maps only finished results and flags the 200-row ceiling", async () => {
