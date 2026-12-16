@@ -1,6 +1,6 @@
 # PUNTER AI — Architecture Foundation
 
-**Status:** Initial application scaffold committed on `foundation/application-skeleton`; runtime, database, and CI verification are pending.
+**Status:** Monolithic application, private-authentication gate, keyless SportScore adapter, ingestion service, result-conflict quarantine, and daily prediction pipeline are implemented on `foundation/application-skeleton`. Preview deployment, branch-mapping verification, and live ingestion tests are the next gates.
 
 ## 1. System boundaries
 
@@ -22,10 +22,20 @@ External providers must never be called directly by the prediction model. The mo
 
 ## 2. Provider strategy and $0 constraint
 
-### Primary target
-5DollarFootballAPI free Community Access.
+### Primary keyless source
+SportScore public REST API.
 
-Activation, current terms, exact endpoint schemas, country-pack availability, competition coverage, historical depth, odds availability, and request quotas must be verified before production use.
+- No API key, registration, or account activation is required for the documented anonymous daily fixtures endpoint.
+- `GET /api/v1/fixtures/` returns one UTC calendar day's matches and supports date, competition, team, and status filters, with a maximum of 200 records per response.
+- The adapter uses sequential requests, bounded 429 retries, explicit timezone validation, strict finished-score parsing, and truncation warnings.
+- The provider requires visible "Powered by SportScore" attribution where its data is used. The dashboard now includes the linked attribution.
+- NPFL acceptance sample: 8/8 results on 13 December 2026, 2/2 results on 14 December 2026, and 7/7 fixtures on 20 December 2026 matched the official NPFL page after two explicit team aliases. A 9/9 NPFL results sample on 28 December 2025 matched the OpenFootball CC0 archive.
+- These are targeted acceptance samples, not proof of complete global coverage or a full 12-month archive. Competitions must be enabled for forecasts only after their identity mapping, history, and quality are verified.
+
+### Historical sources
+- OpenFootball/football.db CC0 data provides the historical baseline; the reconciled archive and model-state seed are already available.
+- Other sources remain subject to their own licence, attribution, coverage, and data-quality gates.
+- 5DollarFootballAPI and its API-key workflow have been retired from the active architecture. PUNTER AI does not require a user-obtained API key.
 
 ### Secondary sources
 Candidate free sources may be added only after checking:
@@ -41,7 +51,8 @@ A source is not accepted merely because it has a free endpoint or downloadable d
 - Provider adapters are replaceable.
 - Persist every accepted source observation with provider, retrieval time, source update time when available, and external identifier.
 - Preserve raw source payloads where terms permit.
-- Reconcile conflicting records explicitly; never silently overwrite a confirmed result.
+- Reconcile conflicting records explicitly; persist disagreements in `result_conflicts` and never silently overwrite a confirmed result.
+- A day response at the 200-record ceiling is marked potentially incomplete; it cannot be treated as a complete competition slate.
 - CSV import is a controlled fallback with validation and an import audit trail.
 - No paid tier, trial that later bills, or paid infrastructure dependency is permitted.
 
@@ -58,6 +69,7 @@ Initial PostgreSQL entities:
 - `team_aliases` — source-specific names/IDs mapped to canonical teams.
 - `fixtures` — kickoff, competition/season, home/away teams, status.
 - `match_results` — final score, status, confirmation provenance.
+- `result_conflicts` — immutable candidate score conflicts; existing confirmed scores are never silently overwritten.
 - `team_match_statistics` — only fields actually supplied by verified sources or computed internally; each field carries provenance.
 - `predictions` — fixture, market, selection probabilities, model version, generated/published timestamps, input snapshot reference.
 - `prediction_outcomes` — settlement state and result.
@@ -123,7 +135,8 @@ Predictions are immutable after publication. Corrections are represented by expl
 ## 7. Security and privacy
 
 - Keep the dashboard private and require authentication.
-- Store API keys and database credentials only in environment secrets.
+- Store database credentials and cron signing secrets only in encrypted environment variables. The active SportScore ingestion path requires no API key.
+- Neon Auth email/password sign-up is disabled. Access is restricted to a single configured owner email; that email must be supplied before dashboard access is enabled.
 - Never commit secrets, tokens, personal data, or production database URLs.
 - Use least-privilege credentials and redact secrets from logs.
 - Validate and limit CSV uploads.
@@ -144,9 +157,22 @@ Predictions are immutable after publication. Corrections are represented by expl
 11. Private dashboard, prediction history, and settlement.
 12. Scheduled operations, monitoring, backup, and release checks.
 
-## 9. Explicitly unverified
+## 9. Current verification boundaries
 
-This document is a design baseline, not evidence of a working system. Provider access, source coverage, database provisioning, deployment, scheduled jobs, and prediction quality remain unverified until tested and logged in `docs/PROGRESS.md`.
+Verified:
+- Keyless SportScore endpoint access and strict adapter mapping.
+- Targeted NPFL results/fixtures cross-checks against the official league page and OpenFootball CC0.
+- Production and Preview Neon branches both have the result-conflict migration applied.
+- Private Neon Auth is configured on both branches with sign-up disabled.
+- Daily ingestion and prediction-generation code is implemented and covered by CI as it completes.
+
+Not yet verified:
+- Complete global competition coverage and historical depth for every league.
+- Vercel Preview runtime mapping to the isolated Preview Neon branch.
+- A live end-to-end fixture/result import and daily prediction generation.
+- Owner account creation; the owner email allowlist is intentionally unset.
+- Production deployment and cron execution.
+- Prospective prediction accuracy. The historical baseline remains below the 80% overall aspiration; market-specific quality gates must remain in force.
 
 
 ## 10. Stage 2 implementation decisions
