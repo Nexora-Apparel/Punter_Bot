@@ -20,12 +20,20 @@ function stableId(parts: string[]): string {
   return parts.map((part) => part.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("|");
 }
 
-function parseFootballDate(value: string, fallbackYear: number, previousMonth: number | null): { iso: string; month: number; year: number } | null {
-  const weekday = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\s+([A-Za-z]{3})\\s+(\\d{1,2})(?:\\s+(\\d{4}))?$/i);
-  const numeric = value.trim().match(/^(\\d{1,2})\\.(\\d{1,2})\\.?$/);
-  let month: number, day: number, year: number;
+function parseFootballDate(
+  value: string,
+  fallbackYear: number,
+  previousMonth: number | null
+): { iso: string; month: number; year: number } | null {
+  const weekday = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
+  const numeric = value.trim().match(/^(\d{1,2})\.(\d{1,2})\.?$/);
+  const months: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  let month: number;
+  let day: number;
+  let year: number;
+  const explicitYear = Boolean(weekday?.[3]);
+
   if (weekday) {
-    const months: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
     month = months[weekday[1].toLowerCase()];
     day = Number(weekday[2]);
     year = weekday[3] ? Number(weekday[3]) : fallbackYear;
@@ -36,8 +44,9 @@ function parseFootballDate(value: string, fallbackYear: number, previousMonth: n
   } else {
     return null;
   }
+
   if (month === undefined || month < 0 || month > 11) return null;
-  if (previousMonth !== null && month < previousMonth && previousMonth - month > 5 && !weekday?.[3]) year += 1;
+  if (!explicitYear && previousMonth !== null && month < previousMonth && previousMonth - month > 5) year += 1;
   const date = new Date(Date.UTC(year, month, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
   return { iso: date.toISOString(), month, year };
@@ -50,13 +59,15 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
   const competitionName = options.competitionName ?? headerParts[0] ?? "";
   const season = options.season ?? headerParts[1] ?? "";
   const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
-  const yearMatch = dateRange.match(/\b(19|20)\d{2}\b/);
-  const fallbackYear = yearMatch ? Number(yearMatch[0]) : Number((season.match(/\b(19|20)\d{2}\b/) ?? [])[0]);
+  const yearMatch = dateRange.match(/\b(?:19|20)\d{2}\b/);
+  const fallbackYear = yearMatch ? Number(yearMatch[0]) : Number((season.match(/\b(?:19|20)\d{2}\b/) ?? [])[0]);
   const issues: HistoricalCsvIssue[] = [];
   const fixtures: HistoricalCsvFixture[] = [];
   const results: HistoricalCsvResult[] = [];
   const seen = new Set<string>();
-  let currentDate: string | null = null;\n  let currentYear = fallbackYear;\n  let previousMonth: number | null = null;
+  let currentDate: string | null = null;
+  let currentYear = fallbackYear;
+  let previousMonth: number | null = null;
   let rowsRead = 0;
 
   if (!competitionName || !season || !Number.isInteger(fallbackYear)) {
@@ -72,14 +83,20 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
 
-    const date = trimmed.match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?$/i);
-    if (date) {
-      currentDate = parseFootballDate(trimmed, fallbackYear);
-      if (!currentDate) issues.push({ row: i + 1, code: "INVALID_DATE", message: `Invalid Football.TXT date: ${trimmed}` });
+    const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
+    if (isDate) {
+      const parsed = parseFootballDate(trimmed, currentYear, previousMonth);
+      currentDate = parsed?.iso ?? null;
+      if (parsed) {
+        currentYear = parsed.year;
+        previousMonth = parsed.month;
+      } else {
+        issues.push({ row: i + 1, code: "INVALID_DATE", message: \`Invalid Football.TXT date: \${trimmed}\` });
+      }
       continue;
     }
 
-    const match = line.match(/^\s*(.+?)\s+v\s+(.+?)\s+(\d+)\s*-\s*(\d+)(?:\s+\[(.+?)\])?\s*$/i);
+    const match = line.match(/^\s*(?:\d{1,2}:\d{2}\s+)?(.+?)\s+v\s+(.+?)\s+(\d+)\s*-\s*(\d+)(?:\s+\(\d+\s*-\s*\d+\))?(?:\s+\[(.+?)\])?\s*$/i);
     if (!match) continue;
     rowsRead += 1;
     if (!currentDate) {
@@ -100,7 +117,7 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
     seen.add(externalId);
 
     if (annotation) {
-      issues.push({ row: i + 1, code: "INVALID_SCORE", message: `Annotated result [${annotation}] excluded pending explicit adjudication rules.` });
+      issues.push({ row: i + 1, code: "INVALID_SCORE", message: \`Annotated result [\${annotation}] excluded pending explicit adjudication rules.\` });
       continue;
     }
 
