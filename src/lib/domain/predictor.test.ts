@@ -37,6 +37,8 @@ describe("historical model inference", () => {
     expect(forecast.trainedThrough).toBe("2026-10-12");
     expect(forecast.expectedGoals.home).toBeGreaterThan(0);
     expect(forecast.expectedGoals.away).toBeGreaterThan(0);
+    expect(forecast.expectedGoals.home).not.toBeCloseTo(forecast.expectedGoals.away, 6);
+    expect(forecast.ensembleOneXTwo.home).not.toBeCloseTo(forecast.ensembleOneXTwo.away, 6);
     expect(forecast.ensembleOneXTwo.home + forecast.ensembleOneXTwo.draw + forecast.ensembleOneXTwo.away).toBeCloseTo(1, 12);
     expect(forecast.markets.overUnder15.probabilities.over + forecast.markets.overUnder15.probabilities.under).toBeCloseTo(1, 12);
     expect(forecast.markets.overUnder25.probabilities.over + forecast.markets.overUnder25.probabilities.under).toBeCloseTo(1, 12);
