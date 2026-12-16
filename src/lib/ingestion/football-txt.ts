@@ -1,0 +1,116 @@
+import type { HistoricalCsvFixture, HistoricalCsvResult, HistoricalCsvIssue } from "./csv-results";
+
+export type FootballTxtOptions = {
+  sourceCode: string;
+  countryCode?: string;
+  competitionName?: string;
+  season?: string;
+};
+
+export type FootballTxtParseResult = {
+  competitionName: string;
+  season: string;
+  fixtures: HistoricalCsvFixture[];
+  results: HistoricalCsvResult[];
+  issues: HistoricalCsvIssue[];
+  rowsRead: number;
+};
+
+function stableId(parts: string[]): string {
+  return parts.map((part) => part.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("|");
+}
+
+function parseFootballDate(value: string, fallbackYear: number): string | null {
+  const match = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
+  if (!match) return null;
+  const months: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const month = months[match[1].toLowerCase()];
+  const day = Number(match[2]);
+  const year = match[3] ? Number(match[3]) : fallbackYear;
+  if (month === undefined || !Number.isInteger(day) || day < 1 || day > 31) return null;
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+  return date.toISOString();
+}
+
+export function parseFootballTxt(input: string, options: FootballTxtOptions): FootballTxtParseResult {
+  const lines = input.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const header = lines.find((line) => /^\s*=/.test(line))?.replace(/^\s*=\s*/, "").trim() ?? "";
+  const headerParts = header.split("|").map((part) => part.trim());
+  const competitionName = options.competitionName ?? headerParts[0] ?? "";
+  const season = options.season ?? headerParts[1] ?? "";
+  const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
+  const yearMatch = dateRange.match(/\b(19|20)\d{2}\b/);
+  const fallbackYear = yearMatch ? Number(yearMatch[0]) : Number((season.match(/\b(19|20)\d{2}\b/) ?? [])[0]);
+  const issues: HistoricalCsvIssue[] = [];
+  const fixtures: HistoricalCsvFixture[] = [];
+  const results: HistoricalCsvResult[] = [];
+  const seen = new Set<string>();
+  let currentDate: string | null = null;
+  let rowsRead = 0;
+
+  if (!competitionName || !season || !Number.isInteger(fallbackYear)) {
+    return {
+      competitionName, season, fixtures, results,
+      issues: [{ row: 1, code: "MISSING_COLUMN", message: "Competition, season and a year-bearing date header or season are required." }],
+      rowsRead: 0
+    };
+  }
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
+
+    const date = trimmed.match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?$/i);
+    if (date) {
+      currentDate = parseFootballDate(trimmed, fallbackYear);
+      if (!currentDate) issues.push({ row: i + 1, code: "INVALID_DATE", message: `Invalid Football.TXT date: ${trimmed}` });
+      continue;
+    }
+
+    const match = line.match(/^\s*(.+?)\s+v\s+(.+?)\s+(\d+)\s*-\s*(\d+)(?:\s+\[(.+?)\])?\s*$/i);
+    if (!match) continue;
+    rowsRead += 1;
+    if (!currentDate) {
+      issues.push({ row: i + 1, code: "INVALID_DATE", message: "Match row appeared before a recognised match date." });
+      continue;
+    }
+
+    const homeTeam = match[1].trim();
+    const awayTeam = match[2].trim();
+    const homeGoals = Number(match[3]);
+    const awayGoals = Number(match[4]);
+    const annotation = match[5]?.trim().toLowerCase();
+    const externalId = stableId([options.sourceCode, competitionName, season, currentDate, homeTeam, awayTeam]);
+    if (seen.has(externalId)) {
+      issues.push({ row: i + 1, code: "DUPLICATE_ROW", message: "Duplicate Football.TXT match row; retained the first occurrence." });
+      continue;
+    }
+    seen.add(externalId);
+
+    if (annotation) {
+      issues.push({ row: i + 1, code: "INVALID_SCORE", message: `Annotated result [${annotation}] excluded pending explicit adjudication rules.` });
+      continue;
+    }
+
+    const raw = { sourceCode: options.sourceCode, sourceFormat: "football.txt", sourceLine: trimmed, datePrecision: "date" as const };
+    fixtures.push({
+      externalId,
+      competitionExternalId: stableId([options.sourceCode, competitionName]),
+      competitionName,
+      countryCode: options.countryCode,
+      season,
+      homeTeamExternalId: stableId([options.sourceCode, homeTeam]),
+      homeTeamName: homeTeam,
+      awayTeamExternalId: stableId([options.sourceCode, awayTeam]),
+      awayTeamName: awayTeam,
+      kickoffAt: currentDate,
+      status: "finished",
+      raw
+    });
+    results.push({ fixtureExternalId: externalId, homeGoals, awayGoals, raw });
+  }
+
+  return { competitionName, season, fixtures, results, issues, rowsRead };
+}
