@@ -259,7 +259,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                 eq(predictionRows.fixtureId, fixtureId),
                 eq(predictionOutcomes.settlementStatus, "pending")
               ));
-              const settledMarkets: Array<Record<string, unknown>> = [];
+              const settledByModel = new Map<number, Array<Record<string, unknown>>>();
               for (const prediction of pending) {
                 const snapshot = prediction.inputSnapshot as Record<string, unknown> | null;
                 const selection = typeof snapshot?.selection === "string" ? snapshot.selection : "";
@@ -280,7 +280,8 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                   settledAt: new Date(),
                   settlementSourceRecordId: sourceRecord.id
                 }).where(eq(predictionOutcomes.predictionId, prediction.predictionId));
-                settledMarkets.push({
+                const modelMarkets = settledByModel.get(prediction.modelVersionId) ?? [];
+                modelMarkets.push({
                   predictionId: prediction.predictionId,
                   market: prediction.market,
                   selection,
@@ -288,18 +289,19 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                   correct: selection === outcome,
                   published: prediction.publishedAt !== null
                 });
+                settledByModel.set(prediction.modelVersionId, modelMarkets);
                 settledPredictions += 1;
               }
-              if (settledMarkets.length > 0) {
+              for (const [modelVersionId, markets] of settledByModel) {
                 await tx.insert(learningEvents).values({
                   fixtureId,
-                  modelVersionId: pending[0].modelVersionId,
+                  modelVersionId,
                   eventType: "fixture_settlement",
                   payload: {
                     sourceCode: SOURCE_CODE,
                     homeGoals: result.homeGoals,
                     awayGoals: result.awayGoals,
-                    markets: settledMarkets
+                    markets
                   }
                 }).onConflictDoNothing();
               }
