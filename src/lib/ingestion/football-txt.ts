@@ -91,7 +91,7 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
         currentYear = parsed.year;
         previousMonth = parsed.month;
       } else {
-        issues.push({ row: i + 1, code: "INVALID_DATE", message: \`Invalid Football.TXT date: \${trimmed}\` });
+        issues.push({ row: i + 1, code: "INVALID_DATE", message: "Invalid Football.TXT date: " + trimmed });
       }
       continue;
     }
@@ -117,7 +117,7 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
     seen.add(externalId);
 
     if (annotation) {
-      issues.push({ row: i + 1, code: "INVALID_SCORE", message: \`Annotated result [\${annotation}] excluded pending explicit adjudication rules.\` });
+      issues.push({ row: i + 1, code: "INVALID_SCORE", message: "Annotated result [" + annotation + "] excluded pending explicit adjudication rules." });
       continue;
     }
 
