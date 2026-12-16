@@ -182,6 +182,17 @@ function summarizeMatches(matches, responseCount = null) {
 
 function endpointSummary(name, result) {
   const matches = result.body ? extractMatches(result.body) : [];
+  const competitionCounts = new Map();
+  for (const match of matches) {
+    const slug = String(match.competition_slug ?? "unknown");
+    const current = competitionCounts.get(slug) ?? {
+      slug, name: match.competition ?? "unknown",
+      country: match.country ?? null, countrySlug: match.country_slug ?? null,
+      popular: match.competition_popular ?? null, matches: 0
+    };
+    current.matches += 1;
+    competitionCounts.set(slug, current);
+  }
   return {
     name,
     httpStatus: result.status,
@@ -191,8 +202,11 @@ function endpointSummary(name, result) {
     responseCount: result.body?.count ?? null,
     arrayShapes: result.body ? findArrays(result.body) : [],
     matchSummary: summarizeMatches(matches, result.body?.count ?? null),
+    competitionCatalogue: [...competitionCounts.values()].sort((a,b) => b.matches - a.matches).slice(0, 80),
     matchPreview: matches.slice(0, 25).map((match) => ({
       home: match.home, away: match.away,
+      competition: match.competition, competitionSlug: match.competition_slug,
+      country: match.country, countrySlug: match.country_slug,
       homeScore: match.home_score ?? null, awayScore: match.away_score ?? null,
       status: match.status, time: match.time
     }))
