@@ -587,3 +587,14 @@ Create the minimal application skeleton and test configuration only after select
 3. Build a leakage-safe Dixon-Coles rho estimation experiment using a calibration window that ends before the untouched 2024–2025 holdout. Compare `rho=0` and estimated rho on identical fixtures and report per-market accuracy, Brier, log loss, ECE and sample coverage. Do not enable rho unless it improves proper scoring rules without harming calibration.
 4. Add probability invariants and publication gates, then run the full CI suite.
 5. Keep raw historical fixture/result import separate from model-state seeding; production raw tables are still empty.
+
+
+## 2026-12-16 — Probability invariant hardening
+
+- Hardened `deriveMarketProbabilities` to reject non-finite, negative, greater-than-one, malformed-goal-count and duplicate scoreline entries before deriving any market.
+- Added explicit checks that the scoreline total is finite and normalized to one.
+- Added regression tests for NaN, negative, over-one and duplicate scoreline probabilities; valid derived market probabilities are checked for finite values and bounds [0, 1].
+- Added a guard rejecting non-finite or out-of-range `ensembleEloWeight` values rather than allowing invalid ensemble probabilities to propagate.
+- Added a regression test for an invalid ensemble weight.
+- Changes are on `foundation/application-skeleton`; the latest code commits are `0456371`, `446f525`, `cf56050` and `6c9eae9`. CI must pass on the resulting head before this work is considered verified.
+- This is defensive correctness work only. It does not improve the historical model's measured accuracy, and no rho parameter has been enabled or estimated.
