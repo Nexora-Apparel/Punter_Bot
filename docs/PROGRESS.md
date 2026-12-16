@@ -648,3 +648,17 @@ Create the minimal application skeleton and test configuration only after select
 - Expanded `docs/PROVIDER_ACCEPTANCE.md` with one-time secret configuration and workflow execution steps.
 - No provider key is configured in this session; live acceptance remains blocked on provider activation and the user entering the key directly into GitHub Secrets. Do not ask the user to paste it into chat.
 - CI for the new commits is running; check the latest runs before marking this stage complete. The earlier CI runs #218–#222 passed.
+
+
+## 2026-12-16 — Keyless provider migration initiated
+
+- User requirement: no API registration, API key, account activation, or manual credential setup. Data collection must run directly from public endpoints in PUNTER AI's own backend/automation.
+- Latest code CI was rechecked: run 49915203266 completed successfully on branch head eb6008f1928bbf12eccb96bf722906c751a4949b; install, lint, typecheck, unit tests and production build all passed.
+- 5DollarFootballAPI Community acceptance run 49915361581 authenticated successfully but returned no Nigerian competitions for country NG. It is no longer treated as a required provider. Its credential is not needed by the new path.
+- Audited SportScore's official no-key REST documentation and terms. The documented public endpoints are live/recent matches, match detail, team fixtures, standings, top scorers, player, bracket and tracker. Free allowance is approximately 10,000 requests per 24 hours per IP, with 60-second edge caching. The terms require a visible dofollow attribution link on every data-rendering surface, permit caching and derived analytics, prohibit raw feed mirroring/bulk redistribution, and provide no accuracy SLA.
+- SportScore's public Nigeria hub advertises nine competitions, 138 teams and 924 matches over 400 days. Its Nigeria Premier League 2026/27 page advertises 570 matches and recent results through 14 December 2026. These are discovery claims, not accepted coverage: the advertised fixture total is suspicious relative to the displayed team count and the page contains apparently inconsistent player metadata. Independent result checks are mandatory.
+- Important gap: the developer portal currently documents no bulk all-fixtures-by-competition endpoint. Team fixtures and global recent/live matches may not be sufficient for reliable daily fixture enumeration or a broad historical archive. Do not build an ingestion adapter until the endpoint diagnostic confirms usable response schemas and actual retrieval capability.
+- Added read-only diagnostic script `scripts/verify-keyless-provider.mjs` and workflow `.github/workflows/keyless-provider-diagnostic.yml`. They use no secrets and make no DB writes. Added `docs/KEYLESS_PROVIDER_AUDIT.md` recording the licence, coverage, attribution and acceptance gates.
+- OpenFootball remains the preferred historical source because it is CC0, but current-season updates are generated daily from upstream files that are not themselves guaranteed daily updates. Coverage and result freshness must be measured file-by-file.
+- No provider results have been imported into Neon. No model retraining or production deployment was triggered.
+- Next: inspect the keyless diagnostic workflow output; only then implement a provider adapter for endpoints that pass schema, coverage, accuracy and terms checks. Continue the historical dataset coverage audit and strengthen the model with chronological validation rather than optimizing to a promised accuracy percentage.
