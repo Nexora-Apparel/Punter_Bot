@@ -497,3 +497,43 @@ Create the minimal application skeleton and test configuration only after select
 3. Import the reconciled historical dataset in bounded, resumable batches; measure actual database coverage and row counts.
 4. Retrain the neutral model on merged data and retain chronological validation plus untouched holdout evaluation.
 5. Implement private authentication before any production deployment or public exposure.
+
+## 2026-12-16 — Neutral model retraining and PUNTER database model-state seed
+
+### Neutral model release candidate
+- Versioned the neutral trainer as `venue-split-decayed-poisson-plus-elo-neutral-v2`.
+- Added a hard runtime invariant: home/away initial goal priors must be equal and fixed Elo venue advantage must remain zero.
+- Trainer configuration: 1.30 home goals, 1.30 away goals, Elo home advantage 0, Elo K=20, 730-day decay half-life, five-match shrinkage, 50% Elo ensemble weight.
+- Model code commit: `07e66f8c73a47f44ec239df62a6698b662738cfe`.
+- CI run `49907459144` passed on that commit: https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/49907459144.
+- Vercel preview deployment `dpl_B8UDVm5QAX9VMrbmAip79tgURCtu` reached READY for the same model code commit. Preview URL: https://punter-dv6ps22ea-nexora-apparel.vercel.app. It is not a production deployment.
+
+### Full historical reconciliation and neutral evaluation
+- Historical workflow run `49907458932` completed successfully: https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/49907458932.
+- Reconciled 1,411,353 source rows into 1,389,572 unique fixture identities; collapsed 21,626 duplicate source rows and quarantined 77 conflicting identities.
+- Coverage: 249 competitions, 16,742 competition-scoped teams, training data through 2026-10-12.
+- Chronological validation: 2018-01-01 through 2023-12-31, 256,455 evaluated fixtures.
+- Untouched holdout: 2024-01-01 through 2025-12-31, 93,211 evaluated fixtures.
+- Holdout overall accuracy: 1X2 ensemble 50.91%; BTTS 55.06%; Over 1.5 71.69%; Over 2.5 59.00%; Over 3.5 72.73%.
+- Holdout selective results (not overall accuracy): 1X2 ensemble 82.63% at >=70% confidence on 5,595 picks (6.00% coverage); Over 1.5 83.10% at >=80% probability on 21,021 (22.55% coverage); Over 2.5 90.56% at >=90% probability on 773 (0.83% coverage); Over 3.5 82.43% at >=80% probability on 30,191 (32.39% coverage).
+- BTTS remains below the publication standard: 70.45% at >=90% probability on 132 picks (0.14% coverage). Keep BTTS gated. Do not claim the model has 80% overall accuracy.
+- These are historical archive metrics, not proof of future performance. Market-specific calibration, confidence gates and fresh live-settlement monitoring remain required.
+
+### Artifact and model state persistence
+- Workflow artifact `punter-openfootball-historical-bootstrap` ID `17049143210`, retained until 2027-01-15.
+- Workflow committed `data/model-state-seed.json` (4,285,938 bytes) and `data/upcoming-fixtures.json` to the development branch. New branch head after the workflow commit: `65fb99409846e99fea85e11e87ab5a7c005f17fd`.
+- Persisted model version `venue-split-decayed-poisson-plus-elo-neutral-v2` into PUNTER Neon, including validation and holdout summaries.
+- Persisted 249 competition records, 16,742 competition-scoped team records and aliases, plus 249 model-state snapshots containing 16,742 team-state entries.
+- Registered seven source/pipeline records with licence and attribution metadata.
+- Neon verification returned one model version, 249 snapshots and 16,742 team-state entries. No raw historical fixtures or match results have been imported yet.
+
+### Upcoming fixture schedule audit
+- The current OpenFootball schedule extraction contains 1,524 upcoming fixtures across 10 competitions, earliest date 2026-12-18 and latest 2027-05-30.
+- These are not today's fixtures (Nigeria local date 2026-12-16), and local kickoff timezone metadata is not yet normalized for all competitions. They were not inserted into the daily slate or database. The strict same-day Africa/Lagos publication rule remains unchanged.
+
+### Remaining blockers and next steps
+1. Transfer the reconciled 1.39M-result archive into Neon through a controlled, resumable import path. The current 30-day GitHub artifact is not a durable database import.
+2. Configure a secure CI import credential or an equivalent supported transfer mechanism; do not copy privileged database credentials into source control or chat.
+3. Resolve timezone-aware kickoff normalization for upcoming fixtures before database insertion and daily publication.
+4. Verify separate Preview/Production Neon branch mapping. Only the Neon default `main` branch is currently visible, despite Vercel integration variables targeting both environments.
+5. Implement application-level private authentication and protect admin/import operations before any production deployment.
