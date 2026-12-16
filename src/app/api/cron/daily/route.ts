@@ -25,9 +25,11 @@ export async function GET(request: Request) {
   }
 
   try {
-    const today = new Intl.DateTimeFormat("en-CA", {
+    const dateParts = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
-    }).format(new Date());
+    }).formatToParts(new Date());
+    const datePart = (type: string) => dateParts.find((item) => item.type === type)?.value ?? "";
+    const today = datePart("year") + "-" + datePart("month") + "-" + datePart("day");
     const yesterday = addLocalDays(today, -1);
     const tomorrow = addLocalDays(today, 1);
     const fromUtc = lagosMidnightUtc(yesterday);

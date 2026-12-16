@@ -4,9 +4,11 @@ export function addLagosCalendarDays(date: string, amount: number): string {
 }
 
 export function getLagosDayWindow(now = new Date(), offsetDays = 0) {
-  const today = new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
-  }).format(now);
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  const today = part("year") + "-" + part("month") + "-" + part("day");
   const localDate = addLagosCalendarDays(today, offsetDays);
   const nextDate = addLagosCalendarDays(localDate, 1);
   return {
