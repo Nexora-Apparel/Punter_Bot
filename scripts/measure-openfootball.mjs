@@ -19,7 +19,7 @@ function toOrdinal(year, month, day) {
 }
 
 function parseDateBounds(dateRange, season) {
-  const range = dateRange.match(/#\s*Date\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s*-\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
+  const range = dateRange.match(/#\s*Dates?\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s*-\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
   if (range) {
     const startYear = Number(range[3]);
     const endYear = Number(range[6]);
@@ -46,7 +46,7 @@ function parseDateBounds(dateRange, season) {
 }
 
 function parseDate(line, fallbackYear, previousOrdinal, bounds) {
-  const weekday = line.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
+  const weekday = line.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?(?:\s+\d{1,2}:\d{2}\b.*)?$/i);
   const numeric = line.trim().match(/^(\d{1,2})\.(\d{1,2})\.?$/);
   let month, day, explicitYear = false, year;
   if (weekday) {
@@ -79,7 +79,7 @@ function parseDate(line, fallbackYear, previousOrdinal, bounds) {
   } else if (!explicitYear && previousOrdinal !== null) {
     const previous = new Date(previousOrdinal * 86400000);
     year = previous.getUTCFullYear();
-    let ordinal = toOrdinal(year, month, day);
+    const ordinal = toOrdinal(year, month, day);
     if (ordinal !== null && ordinal < previousOrdinal - 180) {
       const next = toOrdinal(year + 1, month, day);
       if (next !== null && Math.abs(next - previousOrdinal) < Math.abs(ordinal - previousOrdinal)) year += 1;
@@ -118,7 +118,7 @@ for (const file of files) {
   const header = lines.find((line) => /^\s*=/.test(line))?.replace(/^\s*=\s*/, "").trim() ?? "";
   const competition = header.split("|")[0]?.trim() || path.basename(file);
   const filenameSeason = path.basename(file).match(/^(\d{4}(?:-\d{2})?)/)?.[1] ?? "";
-  const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
+  const dateRange = lines.find((line) => /^\s*#\s*Dates?\s+/i.test(line)) ?? "";
   const bounds = parseDateBounds(dateRange, filenameSeason || header);
   const fallbackYear = bounds?.fixedYear ?? bounds?.startYear ?? Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
   let currentDate = null, previousOrdinal = null;
@@ -128,7 +128,7 @@ for (const file of files) {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
-    const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
+    const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?(?:\s+\d{1,2}:\d{2}\b.*)?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
     if (isDate) {
       const parsed = parseDate(trimmed, fallbackYear, previousOrdinal, bounds);
       currentDate = parsed?.date ?? null;
@@ -188,7 +188,8 @@ const summary = {
   uniqueExactIdentityResults: seen.size,
   scoreConflicts: conflicts.length,
   annotatedRowsExcluded: coverage.reduce((total, item) => total + item.annotatedExcluded, 0),
-  dateParseErrors: coverage.reduce((total, item) => total + item.dateParseErrors, 0),\n  dateUnavailableRows: coverage.reduce((total, item) => total + item.dateUnavailableRows, 0),
+  dateParseErrors: coverage.reduce((total, item) => total + item.dateParseErrors, 0),
+  dateUnavailableRows: coverage.reduce((total, item) => total + item.dateUnavailableRows, 0),
   competitions: [...new Set(coverage.filter((item) => item.acceptedRegulationResults > 0).map((item) => item.competition))].sort(),
   seasons: [...new Set(coverage.filter((item) => item.acceptedRegulationResults > 0).map((item) => item.season))].sort()
 };
