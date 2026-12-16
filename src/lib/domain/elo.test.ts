@@ -16,6 +16,15 @@ describe("Elo model", () => {
     expect(after.home + after.away).toBeCloseTo(before.home + before.away, 12);
   });
 
+
+  it("maps Elo expected score and competition draw rate to three-way probabilities", () => {
+    const p = predictElo1X2({ home: 1600, away: 1400 }, { homeAdvantage: 60, drawProbability: 0.25 });
+    const expectedHomeScore = 1 / (1 + 10 ** ((1400 - 1660) / 400));
+    expect(p.homeWin).toBeCloseTo(expectedHomeScore - 0.125, 12);
+    expect(p.draw).toBe(0.25);
+    expect(p.homeWin + p.draw + p.awayWin).toBeCloseTo(1, 12);
+  });
+
   it("rejects invalid ratings and draw probabilities", () => {
     expect(() => predictElo1X2({ home: -1, away: 1500 })).toThrow(RangeError);
     expect(() => predictElo1X2({ home: 1500, away: 1500 }, { drawProbability: 1 })).toThrow(RangeError);
