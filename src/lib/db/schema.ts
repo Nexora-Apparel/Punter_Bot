@@ -133,6 +133,32 @@ export const modelVersions = pgTable("model_versions", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 });
 
+
+export const modelStateSnapshots = pgTable("model_state_snapshots", {
+  id: serial("id").primaryKey(),
+  modelVersionId: integer("model_version_id").notNull().references(() => modelVersions.id),
+  competitionId: integer("competition_id").notNull().references(() => competitions.id),
+  trainedThrough: timestamp("trained_through", { withTimezone: true }).notNull(),
+  state: jsonb("state").notNull(),
+  sourceCoverage: jsonb("source_coverage"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+}, (table) => [
+  uniqueIndex("model_state_snapshot_version_competition_uq").on(table.modelVersionId, table.competitionId),
+  index("model_state_snapshot_competition_created_idx").on(table.competitionId, table.createdAt)
+]);
+
+export const learningEvents = pgTable("learning_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fixtureId: uuid("fixture_id").notNull().references(() => fixtures.id),
+  modelVersionId: integer("model_version_id").notNull().references(() => modelVersions.id),
+  eventType: varchar("event_type", { length: 40 }).notNull(),
+  payload: jsonb("payload").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+}, (table) => [
+  uniqueIndex("learning_event_fixture_version_type_uq").on(table.fixtureId, table.modelVersionId, table.eventType),
+  index("learning_event_created_idx").on(table.createdAt)
+]);
+
 export const predictions = pgTable("predictions", {
   id: uuid("id").defaultRandom().primaryKey(),
   fixtureId: uuid("fixture_id").notNull().references(() => fixtures.id),
