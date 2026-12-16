@@ -228,7 +228,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
               });
               resultsInserted += 1;
             } else if (existingResult.homeGoals !== result.homeGoals || existingResult.awayGoals !== result.awayGoals) {
-              await tx.insert(resultConflicts).values({
+              const [conflict] = await tx.insert(resultConflicts).values({
                 fixtureId,
                 existingSourceRecordId: existingResult.sourceRecordId,
                 candidateSourceRecordId: sourceRecord.id,
@@ -236,8 +236,8 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                 existingAwayGoals: existingResult.awayGoals,
                 candidateHomeGoals: result.homeGoals,
                 candidateAwayGoals: result.awayGoals
-              }).onConflictDoNothing();
-              conflicts += 1;
+              }).onConflictDoNothing().returning({ id: resultConflicts.id });
+              if (conflict) conflicts += 1;
             }
           }
           accepted += 1;
