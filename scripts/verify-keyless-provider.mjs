@@ -58,22 +58,24 @@ function summarizeMatches(matches) {
   };
 }
 
+function normalizedPathLine(line) {
+  return line.trim().replace(/^["']|["']$/g, "").replace(/:$/, "");
+}
+
 function extractPathBlock(specText, wantedPath) {
-  const lines = specText.split("\\n");
-  const normalized = (line) => line.trim().replace(/^["']|["']$/g, "").replace(/:$/, "");
-  const start = lines.findIndex((line) => normalized(line) === wantedPath);
+  const lines = specText.split(String.fromCharCode(10));
+  const start = lines.findIndex((line) => normalizedPathLine(line) === wantedPath);
   if (start < 0) return [];
   let end = start + 1;
-  while (end < lines.length && !/^\\s{2}["']?\\/api\\//.test(lines[end])) end += 1;
+  while (end < lines.length && !normalizedPathLine(lines[end]).startsWith("/api/")) end += 1;
   return lines.slice(start, Math.min(end, start + 55));
 }
 
 async function main() {
   const spec = await request("/developers/openapi.yaml");
-  const specPaths = spec.text.split("\\n")
-    .map((line) => line.trim())
-    .filter((line) => /^["']?\\/api\\/[^:]+["']?:\\s*$/.test(line))
-    .map((line) => line.replace(/:$/, "").replace(/^["']|["']$/g, ""));
+  const specPaths = spec.text.split(String.fromCharCode(10))
+    .map(normalizedPathLine)
+    .filter((line) => line.startsWith("/api/"));
   const specDetails = [
     "/api/v1/fixtures/",
     "/api/v1/matches/",
@@ -92,7 +94,7 @@ async function main() {
     ["Rivers United team fixtures", teamResponse]
   ]) {
     if (response.status < 200 || response.status >= 300 || !response.body) {
-      throw new Error(`${name} endpoint did not return valid JSON (HTTP ${response.status}).`);
+      throw new Error(name + " endpoint did not return valid JSON (HTTP " + response.status + ").");
     }
   }
 
