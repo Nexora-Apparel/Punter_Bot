@@ -462,3 +462,10 @@ Create the minimal application skeleton and test configuration only after select
 - GitHub CI was triggered for the daily-slate and API changes. Latest run IDs: `49903322743` and `49903336324` (pending at the time of this update).
 - Historical trainer must be rerun with neutral Elo settings. Prior holdout metrics are not valid for the revised neutral configuration and must not be presented as the new model's measured accuracy.
 - Database provisioning and import remain blocked by the Vercel-managed Neon integration; the daily API cannot return live data until a dedicated PUNTER database is provisioned and populated.
+
+
+### Follow-up verification
+- Corrected two edge cases in the daily-slate tests: invalid synthetic hour values and a test kickoff that crossed the Lagos midnight boundary.
+- GitHub Actions run `49903511499` passed all gates on the corrected slate implementation: install, lint, typecheck, unit tests, and production build.
+- This verifies the application code and selector tests, not live database/API operation. The dedicated Neon database is still not provisioned.
+- Neutral-parameter historical retraining is still required before any earlier selective-accuracy figures can be reused. Prior holdout figures belong to the previous model configuration.
