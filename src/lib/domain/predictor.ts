@@ -1,0 +1,214 @@
+import { buildDixonColesMatrix } from "./dixon-coles";
+import { predictElo1X2 } from "./elo";
+import { deriveMarketProbabilities, type Scoreline } from "./probabilities";
+
+export type TeamStrength = {
+  homeAttack: number;
+  homeDefence: number;
+  homeGamesEffective: number;
+  awayAttack: number;
+  awayDefence: number;
+  awayGamesEffective: number;
+  eloRating: number;
+};
+
+export type CompetitionStrength = {
+  leagueHomeGoals: number;
+  leagueAwayGoals: number;
+  drawRate: number;
+  matchesEffective: number;
+  teams: Record<string, TeamStrength>;
+};
+
+export type HistoricalModelArtifact = {
+  summary: {
+    model: string;
+    trainedThrough: string;
+    ensembleEloWeight?: number;
+    eloK?: number;
+    eloHomeAdvantage?: number;
+  };
+  modelState: Record<string, CompetitionStrength>;
+};
+
+export type ForecastStatus = "qualified" | "watchlist" | "insufficient_history" | "calibration_required";
+
+export type MarketForecast = {
+  probabilities: Record<string, number>;
+  selection: string;
+  confidence: number;
+  threshold: number | null;
+  publishable: boolean;
+  status: ForecastStatus;
+};
+
+export type HistoricalForecast = {
+  modelVersion: string;
+  trainedThrough: string;
+  competition: string;
+  homeTeam: string;
+  awayTeam: string;
+  expectedGoals: { home: number; away: number };
+  teamHistoryAvailable: boolean;
+  poissonOneXTwo: { home: number; draw: number; away: number };
+  eloOneXTwo: { home: number; draw: number; away: number };
+  ensembleOneXTwo: { home: number; draw: number; away: number };
+  markets: {
+    oneXTwo: MarketForecast;
+    btts: MarketForecast;
+    overUnder15: MarketForecast;
+    overUnder25: MarketForecast;
+    overUnder35: MarketForecast;
+  };
+  scorelineMatrix: Scoreline[];
+};
+
+const THRESHOLDS = {
+  oneXTwo: 0.7,
+  overUnder15: 0.8,
+  overUnder25: 0.9,
+  overUnder35: 0.8
+} as const;
+
+const DEFAULT_TEAM: TeamStrength = {
+  homeAttack: 1,
+  homeDefence: 1,
+  homeGamesEffective: 0,
+  awayAttack: 1,
+  awayDefence: 1,
+  awayGamesEffective: 0,
+  eloRating: 1500
+};
+
+function normalizeName(value: string): string {
+  const normalized = value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const parts = normalized.replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  while (parts.length > 0 && ["fc", "afc", "cf", "sc", "ac", "club"].includes(parts[parts.length - 1])) {
+    parts.pop();
+  }
+  return parts.join(" ");
+}
+
+function normalizeCompetition(value: string): string {
+  return value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function clampExpectedGoals(value: number): number {
+  return Math.max(0.05, Math.min(8, value));
+}
+
+function oneXTwoForecast(
+  probabilities: { home: number; draw: number; away: number },
+  threshold: number,
+  historyAvailable: boolean
+): MarketForecast {
+  const entries = Object.entries(probabilities) as Array<[string, number]>;
+  const [selection, confidence] = entries.reduce((best, item) => item[1] > best[1] ? item : best);
+  const qualified = historyAvailable && confidence >= threshold;
+  return {
+    probabilities,
+    selection,
+    confidence,
+    threshold,
+    publishable: qualified,
+    status: !historyAvailable ? "insufficient_history" : qualified ? "qualified" : "watchlist"
+  };
+}
+
+function binaryForecast(
+  probabilities: { over: number; under: number },
+  threshold: number,
+  historyAvailable: boolean
+): MarketForecast {
+  const selection = probabilities.over >= 0.5 ? "over" : "under";
+  const confidence = Math.max(probabilities.over, probabilities.under);
+  const qualified = historyAvailable && confidence >= threshold;
+  return {
+    probabilities,
+    selection,
+    confidence,
+    threshold,
+    publishable: qualified,
+    status: !historyAvailable ? "insufficient_history" : qualified ? "qualified" : "watchlist"
+  };
+}
+
+export function predictFromHistoricalModel(args: {
+  artifact: HistoricalModelArtifact;
+  competition: string;
+  homeTeam: string;
+  awayTeam: string;
+  minimumVenueGames?: number;
+}): HistoricalForecast {
+  const competitionKey = normalizeCompetition(args.competition);
+  const competition = args.artifact.modelState[competitionKey];
+  if (!competition) throw new RangeError("No trained model state exists for this competition.");
+
+  const homeKey = normalizeName(args.homeTeam);
+  const awayKey = normalizeName(args.awayTeam);
+  if (!homeKey || !awayKey || homeKey === awayKey) {
+    throw new RangeError("Distinct home and away team names are required.");
+  }
+
+  const homeTeam = competition.teams[homeKey] ?? DEFAULT_TEAM;
+  const awayTeam = competition.teams[awayKey] ?? DEFAULT_TEAM;
+  const minimumVenueGames = args.minimumVenueGames ?? 3;
+  const teamHistoryAvailable =
+    homeTeam.homeGamesEffective >= minimumVenueGames &&
+    awayTeam.awayGamesEffective >= minimumVenueGames;
+
+  const expectedHome = clampExpectedGoals(
+    competition.leagueHomeGoals * homeTeam.homeAttack * awayTeam.awayDefence
+  );
+  const expectedAway = clampExpectedGoals(
+    competition.leagueAwayGoals * awayTeam.awayAttack * homeTeam.homeDefence
+  );
+
+  // rho=0 until a competition-specific Dixon-Coles parameter is estimated on validation data.
+  const scorelineMatrix = buildDixonColesMatrix(expectedHome, expectedAway, 0, 12);
+  const poisson = deriveMarketProbabilities(scorelineMatrix);
+  const elo = predictElo1X2(
+    { home: homeTeam.eloRating, away: awayTeam.eloRating },
+    {
+      homeAdvantage: args.artifact.summary.eloHomeAdvantage ?? 60,
+      drawProbability: competition.drawRate,
+      scale: 400
+    }
+  );
+
+  const eloWeight = args.artifact.summary.ensembleEloWeight ?? 0.5;
+  const ensemble = {
+    home: poisson.homeWin * (1 - eloWeight) + elo.homeWin * eloWeight,
+    draw: poisson.draw * (1 - eloWeight) + elo.draw * eloWeight,
+    away: poisson.awayWin * (1 - eloWeight) + elo.awayWin * eloWeight
+  };
+
+  return {
+    modelVersion: args.artifact.summary.model,
+    trainedThrough: args.artifact.summary.trainedThrough,
+    competition: competitionKey,
+    homeTeam: args.homeTeam,
+    awayTeam: args.awayTeam,
+    expectedGoals: { home: expectedHome, away: expectedAway },
+    teamHistoryAvailable,
+    poissonOneXTwo: { home: poisson.homeWin, draw: poisson.draw, away: poisson.awayWin },
+    eloOneXTwo: { home: elo.homeWin, draw: elo.draw, away: elo.awayWin },
+    ensembleOneXTwo: ensemble,
+    markets: {
+      oneXTwo: oneXTwoForecast(ensemble, THRESHOLDS.oneXTwo, teamHistoryAvailable),
+      btts: {
+        probabilities: { yes: poisson.bttsYes, no: poisson.bttsNo },
+        selection: poisson.bttsYes >= 0.5 ? "yes" : "no",
+        confidence: Math.max(poisson.bttsYes, poisson.bttsNo),
+        threshold: null,
+        publishable: false,
+        status: "calibration_required"
+      },
+      overUnder15: binaryForecast({ over: poisson.over15, under: poisson.under15 }, THRESHOLDS.overUnder15, teamHistoryAvailable),
+      overUnder25: binaryForecast({ over: poisson.over25, under: poisson.under25 }, THRESHOLDS.overUnder25, teamHistoryAvailable),
+      overUnder35: binaryForecast({ over: poisson.over35, under: poisson.under35 }, THRESHOLDS.overUnder35, teamHistoryAvailable)
+    },
+    scorelineMatrix
+  };
+}
