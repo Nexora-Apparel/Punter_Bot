@@ -25,14 +25,23 @@ Official documentation:
 
 The public Nigeria hub currently advertises nine competitions, 138 teams and 924 matches in the last 400 days. The Nigeria Premier League 2026/27 page advertises a 570-match season and recent results through 14 December 2026. These are discovery observations only: the advertised season total appears inconsistent with the listed team count and conventional round-robin fixture arithmetic. Some top-scorer metadata on the page also appears inconsistent with the listed competition. Treat this as a material data-quality warning, not as verified match coverage.
 
+### Newly discovered daily fixtures endpoint
+
+The live OpenAPI document also exposes `GET /api/v1/fixtures/`, which is more useful than the widget feed:
+- Returns all matches for one UTC calendar day.
+- Supports `date=YYYY-MM-DD`, `status=live|finished|upcoming`, `competition=<slug>`, `team=<slug>`, and `limit` up to 200.
+- The OpenAPI description explicitly permits anonymous use; an API key only raises the documented rate ceiling to 6,000 requests/minute.
+- This endpoint can support exact daily fixture enumeration. For Africa/Lagos dates, query both adjacent UTC dates and filter the normalized kickoff back to the requested Nigeria-local date.
+- The endpoint is day-scoped, not a bulk season export. Historical-depth acceptance still requires testing old calendar dates and rate-limit behavior.
+
 ### Acceptance gates
 
 1. Run `scripts/verify-keyless-provider.mjs` from GitHub Actions with no secrets.
 2. Record exact JSON envelope, field names, status semantics, fixture counts, and endpoint availability.
-3. Verify the Nigeria Premier League endpoint and at least one team endpoint against independent match evidence.
-4. Check whether the public endpoints can enumerate fixtures by date/competition and retrieve enough fixtures for the daily slate. The developer page currently documents only a global live/recent matches endpoint, a team fixtures endpoint, and standings; it does not document a bulk all-fixtures-by-league endpoint.
-5. Confirm completed-result status and scores before settlement. Never infer full-time from a score alone.
-6. Use SportScore only for permitted response caching and derived operational data. Do not build a public raw-data mirror or bulk-dump its feed into the PUNTER archive.
+3. Verify Nigeria competition filtering and the all-fixtures daily endpoint with real responses.
+4. Test historical dates, including the previous season, to establish actual accessible depth.
+5. Confirm completed-result status and integer score fields before settlement. Never infer full-time from a score alone.
+6. Use SportScore only for permitted response caching and derived operational data. Do not build a public raw-data mirror or redistribute bulk fixture dumps.
 7. Keep source-level provenance, retrieval timestamps, independent cross-checks, duplicate detection and conflict quarantine.
 
 ## Historical training source: OpenFootball
