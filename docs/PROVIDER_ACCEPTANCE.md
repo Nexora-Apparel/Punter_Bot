@@ -73,3 +73,24 @@ Community Access currently documents 12 months of results/history, 300 requests/
 A human must create/sign in to the provider account, activate Community Access, and select the country pack. The API key must be stored as a server-side environment secret named `FOOTBALL_API_KEY`. Never put it in source code, a public client bundle, GitHub commits, screenshots, or chat messages.
 
 No key has been received or used. No live API request has been made by PUNTER AI. Until the acceptance checks pass, this provider remains **configured in code but unverified in production**.
+
+
+## Automated read-only acceptance check
+
+A manual GitHub Actions workflow is now available at `.github/workflows/provider-acceptance.yml`. It invokes `scripts/verify-five-dollar-provider.mjs` and performs read-only requests only:
+
+1. Confirms the account reports Community Access.
+2. Lists competitions actually exposed for country code `NG`.
+3. Finds each returned league's current season.
+4. Fetches that season's explicitly finished fixtures and validates score/date completeness.
+5. Prints a compact coverage report; it does not upload API payloads as artifacts or write to Neon.
+
+### One-time secret setup
+
+1. Activate Community Access and select Nigeria as the country pack in the provider account.
+2. In GitHub, open **Nexora-Apparel/Punter_Bot → Settings → Secrets and variables → Actions → New repository secret**.
+3. Set the secret name to `FOOTBALL_API_KEY` and paste the provider key into GitHub's secret field. Do not paste it into ChatGPT, an issue, a commit, or a screenshot.
+4. Open **Actions → PUNTER AI Provider Acceptance → Run workflow** on `foundation/application-skeleton`.
+5. Inspect the JSON report and confirm Nigeria Premier Football League is present, its current season is returned, and verified finished scores extend into the required period.
+
+The workflow does not expose or echo the key. Its output is metadata and aggregate counts only. It is deliberately separate from the regular CI workflow. This step validates provider access; it does not import data or authorize production publication.
