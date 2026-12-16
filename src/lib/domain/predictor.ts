@@ -181,6 +181,9 @@ export function predictFromHistoricalModel(args: {
   );
 
   const eloWeight = args.artifact.summary.ensembleEloWeight ?? 0.5;
+  if (!Number.isFinite(eloWeight) || eloWeight < 0 || eloWeight > 1) {
+    throw new RangeError("ensembleEloWeight must be finite and between 0 and 1");
+  }
   const ensemble = {
     home: poisson.homeWin * (1 - eloWeight) + elo.homeWin * eloWeight,
     draw: poisson.draw * (1 - eloWeight) + elo.draw * eloWeight,
