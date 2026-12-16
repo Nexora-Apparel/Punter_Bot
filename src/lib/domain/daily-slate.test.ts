@@ -10,10 +10,10 @@ describe("daily fixture slate", () => {
   expect(slate.localDate).toBe("2026-12-16"); expect(slate.fixtures.map(x=>x.id)).toEqual(["today-later"]); expect(slate.targetMet).toBe(false);
  });
  it("caps at 25 and spreads selections across competitions", () => {
-  const fixtures = Array.from({length:30},(_,i)=>fixture("f-"+i,"2026-12-16T"+String(11+Math.floor(i/2)).padStart(2,"0")+":00:00.000Z",i%2?"League B":"League A"));
+  const fixtures = Array.from({length:30},(_,i)=>fixture("f-"+i,"2026-12-16T"+String(11+Math.floor(i/3)).padStart(2,"0")+":00:00.000Z",i%2?"League B":"League A"));
   const slate=buildDailySlate({now,fixtures}); expect(slate.fixtures).toHaveLength(25); expect(slate.capped).toBe(true); expect(new Set(slate.fixtures.map(x=>x.competition)).size).toBe(2);
  });
  it("reports fewer than 21 when fewer real eligible fixtures exist",()=>{ const slate=buildDailySlate({now,fixtures:Array.from({length:7},(_,i)=>fixture("f-"+i,"2026-12-16T"+String(12+i).padStart(2,"0")+":00:00.000Z"))}); expect(slate.fixtures).toHaveLength(7); expect(slate.targetMet).toBe(false); });
  it("excludes settled and invalid same-team fixtures",()=>{ const slate=buildDailySlate({now,fixtures:[{...fixture("settled","2026-12-16T14:00:00.000Z"),hasConfirmedResult:true},{...fixture("same","2026-12-16T14:00:00.000Z"),awayTeam:"Home FC"}]}); expect(slate.fixtures).toHaveLength(0); });
- it("uses Lagos local-day boundaries",()=>{ const slate=buildDailySlate({now:new Date("2026-12-16T22:00:00.000Z"),fixtures:[fixture("today","2026-12-16T23:00:00.000Z"),fixture("tomorrow","2026-12-17T01:00:00.000Z")]}); expect(slate.localDate).toBe("2026-12-16"); expect(slate.fixtures.map(x=>x.id)).toEqual(["today"]); });
+ it("uses Lagos local-day boundaries",()=>{ const slate=buildDailySlate({now:new Date("2026-12-16T20:00:00.000Z"),fixtures:[fixture("today","2026-12-16T21:00:00.000Z"),fixture("tomorrow","2026-12-16T23:00:00.000Z")]}); expect(slate.localDate).toBe("2026-12-16"); expect(slate.fixtures.map(x=>x.id)).toEqual(["today"]); });
 });
