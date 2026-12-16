@@ -12,46 +12,84 @@ const sourceMeta = {
 };
 const monthIndex = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
 
-function parseDate(line, fallbackYear, previousMonth, seasonBounds, seasonStartMonth) {
+function toOrdinal(year, month, day) {
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+  return Math.floor(date.getTime() / 86400000);
+}
+
+function parseDateBounds(dateRange, season) {
+  const range = dateRange.match(/#\s*Date\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s*-\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
+  if (range) {
+    const startYear = Number(range[3]);
+    const endYear = Number(range[6]);
+    const startOrdinal = toOrdinal(startYear, monthIndex[range[1].toLowerCase()], Number(range[2]));
+    const endOrdinal = toOrdinal(endYear, monthIndex[range[4].toLowerCase()], Number(range[5]));
+    if (startOrdinal !== null && endOrdinal !== null) {
+      if (startYear === endYear) return { fixedYear: startYear };
+      return { startYear, endYear, startOrdinal, endOrdinal };
+    }
+  }
+  const match = season.match(/\b((?:19|20)\d{2})[-/](\d{2}|\d{4})\b/);
+  if (match) {
+    const startYear = Number(match[1]);
+    const suffix = match[2];
+    let endYear = Number(suffix);
+    if (suffix.length === 2) {
+      endYear += Math.floor(startYear / 100) * 100;
+      if (endYear < startYear) endYear += 100;
+    }
+    return { startYear, endYear };
+  }
+  const year = Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? season.match(/\b(?:19|20)\d{2}\b/)?.[0]);
+  return Number.isInteger(year) ? { fixedYear: year } : null;
+}
+
+function parseDate(line, fallbackYear, previousOrdinal, bounds) {
   const weekday = line.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
   const numeric = line.trim().match(/^(\d{1,2})\.(\d{1,2})\.?$/);
-  let month, day, year, explicitYear = false;
+  let month, day, explicitYear = false, year;
   if (weekday) {
     month = monthIndex[weekday[1].toLowerCase()];
     day = Number(weekday[2]);
-    year = weekday[3] ? Number(weekday[3]) : fallbackYear;
     explicitYear = Boolean(weekday[3]);
+    year = explicitYear ? Number(weekday[3]) : fallbackYear;
   } else if (numeric) {
     day = Number(numeric[1]);
     month = Number(numeric[2]) - 1;
     year = fallbackYear;
-  } else {
-    return null;
-  }
+  } else return null;
   if (month === undefined || month < 0 || month > 11) return null;
-  if (!explicitYear && seasonBounds && seasonStartMonth !== null) {
-    year = month >= seasonStartMonth ? seasonBounds.startYear : seasonBounds.endYear;
-  } else if (!explicitYear && previousMonth !== null && month < previousMonth && previousMonth - month > 5) {
-    year += 1;
-  }
-  const date = new Date(Date.UTC(year, month, day));
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
-  return { date: date.toISOString().slice(0, 10), month, year };
-}
 
-function parseSeasonBounds(season, dateRange) {
-  const match = season.match(/\b((?:19|20)\d{2})[-/](\d{2}|\d{4})\b/);
-  if (!match) return null;
-  const startYear = Number(match[1]);
-  const endText = match[2];
-  let endYear = Number(endText);
-  if (endText.length === 2) {
-    endYear = Math.floor(startYear / 100) * 100 + endYear;
-    if (endYear < startYear) endYear += 100;
+  if (!explicitYear && bounds?.fixedYear) {
+    year = bounds.fixedYear;
+  } else if (!explicitYear && bounds?.startYear !== undefined && bounds?.endYear !== undefined) {
+    let chosen = null;
+    const reference = previousOrdinal ?? bounds.startOrdinal ?? toOrdinal(bounds.startYear, 0, 1);
+    for (let candidateYear = bounds.startYear; candidateYear <= bounds.endYear; candidateYear += 1) {
+      const ordinal = toOrdinal(candidateYear, month, day);
+      if (ordinal === null) continue;
+      if (bounds.startOrdinal !== undefined && ordinal < bounds.startOrdinal) continue;
+      if (bounds.endOrdinal !== undefined && ordinal > bounds.endOrdinal) continue;
+      if (chosen === null || Math.abs(ordinal - reference) < Math.abs(chosen.ordinal - reference)) {
+        chosen = { year: candidateYear, ordinal };
+      }
+    }
+    if (chosen) year = chosen.year;
+  } else if (!explicitYear && previousOrdinal !== null) {
+    const previous = new Date(previousOrdinal * 86400000);
+    year = previous.getUTCFullYear();
+    let ordinal = toOrdinal(year, month, day);
+    if (ordinal !== null && ordinal < previousOrdinal - 180) {
+      const next = toOrdinal(year + 1, month, day);
+      if (next !== null && Math.abs(next - previousOrdinal) < Math.abs(ordinal - previousOrdinal)) year += 1;
+    } else if (ordinal !== null && ordinal > previousOrdinal + 180) {
+      const prior = toOrdinal(year - 1, month, day);
+      if (prior !== null && Math.abs(prior - previousOrdinal) < Math.abs(ordinal - previousOrdinal)) year -= 1;
+    }
   }
-  const rangeYears = [...dateRange.matchAll(/\b(?:19|20)\d{2}\b/g)].map((item) => Number(item[0]));
-  if (rangeYears.length >= 2 && rangeYears[0] === rangeYears[1]) return null;
-  return { startYear, endYear };
+  const ordinal = toOrdinal(year, month, day);
+  return ordinal === null ? null : { date: new Date(ordinal * 86400000).toISOString().slice(0, 10), ordinal };
 }
 
 async function walk(dir) {
@@ -81,11 +119,9 @@ for (const file of files) {
   const competition = header.split("|")[0]?.trim() || path.basename(file);
   const filenameSeason = path.basename(file).match(/^(\d{4}(?:-\d{2})?)/)?.[1] ?? "";
   const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
-  const year = Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
-  const seasonBounds = parseSeasonBounds(filenameSeason, dateRange);
-  const dateRangeMonthName = dateRange.match(/#\s*Date\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+\d{1,2}/i)?.[1]?.toLowerCase();
-  let seasonStartMonth = dateRangeMonthName ? monthIndex[dateRangeMonthName] : null;
-  let currentDate = null, currentYear = year, previousMonth = null;
+  const bounds = parseDateBounds(dateRange, filenameSeason || header);
+  const fallbackYear = bounds?.fixedYear ?? bounds?.startYear ?? Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
+  let currentDate = null, previousOrdinal = null;
   let rows = 0, scored = 0, annotated = 0, badDate = 0;
   let earliestDate = null, latestDate = null;
 
@@ -94,13 +130,10 @@ for (const file of files) {
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
     const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
     if (isDate) {
-      const parsed = parseDate(trimmed, currentYear, previousMonth, seasonBounds, seasonStartMonth);
+      const parsed = parseDate(trimmed, fallbackYear, previousOrdinal, bounds);
       currentDate = parsed?.date ?? null;
-      if (parsed) {
-        if (seasonStartMonth === null) seasonStartMonth = parsed.month;
-        currentYear = parsed.year;
-        previousMonth = parsed.month;
-      } else badDate++;
+      if (parsed) previousOrdinal = parsed.ordinal;
+      else badDate++;
       continue;
     }
 
@@ -111,7 +144,7 @@ for (const file of files) {
 
     const item = {
       source: meta.repo, licence: meta.licence, sourceFile: relative,
-      competition, season: filenameSeason || String(currentYear), date: currentDate,
+      competition, season: filenameSeason || String(fallbackYear), date: currentDate,
       home: match[1].trim(), away: match[2].trim(),
       homeGoals: Number(match[3]), awayGoals: Number(match[4]),
       annotation: match[5]?.trim() ?? null
@@ -127,7 +160,7 @@ for (const file of files) {
 
   coverage.push({
     source: meta.repo, licence: meta.licence, file: relative, competition,
-    season: filenameSeason || (Number.isInteger(year) ? String(year) : "unknown"),
+    season: filenameSeason || String(fallbackYear),
     rowsRead: rows, acceptedRegulationResults: scored,
     annotatedExcluded: annotated, dateParseErrors: badDate,
     earliestDate, latestDate
