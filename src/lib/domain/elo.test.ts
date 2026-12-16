@@ -5,7 +5,15 @@ describe("Elo model", () => {
   it("returns a normalized three-way probability distribution", () => {
     const p = predictElo1X2({ home: 1500, away: 1500 });
     expect(p.homeWin + p.draw + p.awayWin).toBeCloseTo(1, 12);
-    expect(p.homeWin).toBeGreaterThan(p.awayWin);
+    expect(p.homeWin).toBeCloseTo(p.awayWin, 12);
+  });
+
+
+  it("does not assign a home or away advantage to equal ratings by default", () => {
+    const p = predictElo1X2({ home: 1500, away: 1500 });
+    expect(p.homeWin).toBeCloseTo(p.awayWin, 12);
+    const after = updateEloAfterResult({ home: 1500, away: 1500 }, "home");
+    expect(after.home).toBeGreaterThan(after.away);
   });
 
   it("updates ratings only from the supplied settled result", () => {
@@ -18,8 +26,8 @@ describe("Elo model", () => {
 
 
   it("maps Elo expected score and competition draw rate to three-way probabilities", () => {
-    const p = predictElo1X2({ home: 1600, away: 1400 }, { homeAdvantage: 60, drawProbability: 0.25 });
-    const expectedHomeScore = 1 / (1 + 10 ** ((1400 - 1660) / 400));
+    const p = predictElo1X2({ home: 1600, away: 1400 }, { homeAdvantage: 0, drawProbability: 0.25 });
+    const expectedHomeScore = 1 / (1 + 10 ** ((1400 - 1600) / 400));
     expect(p.homeWin).toBeCloseTo(expectedHomeScore - 0.125, 12);
     expect(p.draw).toBe(0.25);
     expect(p.homeWin + p.draw + p.awayWin).toBeCloseTo(1, 12);
