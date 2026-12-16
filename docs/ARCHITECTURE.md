@@ -203,3 +203,40 @@ The adapter handles Bearer authentication, pagination, UTC normalization, provid
 **Nigeria coverage remains unverified.** The Community plan page says a chosen country pack includes its top flight and, where priced, second division, but the provider's data-quality page labels Nigeria Premier League as Pro. PUNTER AI must verify the actual Community account response before treating Nigerian competitions as accessible. See `docs/PROVIDER_ACCEPTANCE.md`.
 
 The provider adapter is not yet connected to a key. No live API request, competition audit, or production ingestion has been performed.
+
+
+## 12. Superseding requirement — historical-first launch and continuous learning
+
+This section supersedes any interpretation of the earlier delivery sequence that would require waiting for 15–21 newly played matches before launch. The canonical detailed strategy is `docs/PREDICTION_AND_LEARNING_STRATEGY.md`.
+
+### Historical-first initialization
+- Backfill verified historical fixtures and results from accepted APIs and openly licensed/public-domain datasets before generating the first forecasts.
+- Build a competition/season coverage matrix and preserve each source's license, provenance, source IDs, and retrieval timestamp.
+- The 5DollarFootballAPI Community plan currently advertises 12 months of history; the standard Free plan advertises 3 months. Historical league fixtures are retrieved from the league-fixtures endpoint, not by attempting to pull an unbounded range from the 24-hour fixtures endpoint.
+- Add OpenFootball/football.db and the CC BY 4.0 World Football Database dataset as historical backfill candidates, subject to per-competition completeness and license/attribution checks. Do not use datasets whose terms prohibit the intended model-training use.
+- Do not wait for new matches to create an initial dataset. No arbitrary 15/21-match new-data gate is allowed.
+- Use competition-level priors and shrinkage for teams with limited history; disclose reduced confidence or abstain if the actual information remains inadequate.
+
+### Initial model portfolio and markets
+- Model A: Dixon-Coles adjusted Poisson scoreline model for goal distributions and derived markets.
+- Model B: time-ordered Elo model for an independent 1X2 probability estimate.
+- Model C: regularized market-specific feature model, enabled only when the historical sample supports stable chronological validation.
+- Ensemble weights and calibration are market-specific and learned only from chronological out-of-fold predictions.
+- Initial supported markets: 1X2; BTTS Yes/No; Over/Under 1.5, 2.5, and 3.5 goals.
+- Do not claim all three models are trained or accurate until implementation and walk-forward evaluation are complete.
+
+### Continuous post-match learning
+- Store each forecast immutably before kickoff, with probability distributions, model versions, feature snapshot, and strict data cutoff.
+- Settle only after a verified finished result.
+- Update Elo and recency-weighted team strength statistics after every accepted result.
+- Log model errors and calibration residuals. Use bounded updates, regularization, rolling chronological evaluation, and champion/challenger promotion; never blindly change parameters after a single loss.
+- Never use a result in the model state for a prediction whose kickoff preceded that result. Never rewrite historical predictions.
+
+### Accuracy and release gates
+- Approximately 80% is an aspiration to measure, not a guarantee or a target that can be honestly promised for all markets. Report hit rate with denominator/uncertainty, Brier score, log loss, calibration, and coverage separately by market and competition.
+- Use walk-forward backtesting, untouched chronological holdout, and prospective monitoring. Compare against simple baselines.
+- A high hit rate alone does not prove calibration or betting value. Never hide abstentions or change old forecasts to inflate the score.
+
+### Delivery timebox
+- Target a three-calendar-day initial usable private MVP. Prioritize historical import, two robust baseline models, market probabilities, immutable settlement/learning ledger, walk-forward evaluation, and private access.
+- The timebox is not permission to skip security, licensing, data validation, tests, or to claim unverified accuracy. External account activation and hosting/database provisioning may remain blockers.
