@@ -1,8 +1,8 @@
 export type HistoricalCsvOptions = {
   sourceCode: string;
-  competitionName: string;
+  competitionName?: string;
   countryCode?: string;
-  season: string;
+  season?: string;
   defaultKickoffTimeUtc?: string;
 };
 
@@ -129,7 +129,9 @@ export function parseHistoricalResultsCsv(input: string, options: HistoricalCsvO
   const homeGoalsIndex = index(["fthg", "fulltimehomegoals", "homegoals", "hg"]);
   const awayGoalsIndex = index(["ftag", "fulltimeawaygoals", "awaygoals", "ag"]);
   const timeIndex = index(["time", "kickofftime"]);
-  const statusIndex = index(["status", "matchstatus"]);
+  const statusIndex = index(["status", "matchstatus", "fulltime"]);
+  const competitionIndex = index(["competition", "league", "division", "tournament"]);
+  const seasonIndex = index(["season", "seasonname"]);
 
   const issues: HistoricalCsvIssue[] = [];
   const required = [
@@ -175,14 +177,14 @@ export function parseHistoricalResultsCsv(input: string, options: HistoricalCsvO
     const status = statusIndex >= 0 ? (cells[statusIndex] ?? "").trim().toLowerCase() : "";
     const finished = hasScore && Number.isInteger(homeGoals) && homeGoals >= 0 &&
       Number.isInteger(awayGoals) && awayGoals >= 0 &&
-      (!status || ["ft", "finished", "full time", "full-time", "aet", "pen"].includes(status));
+      (!status || ["f", "ft", "finished", "full time", "full-time"].includes(status));
 
     if (hasScore && !finished) {
       issues.push({ row: rowNumber, code: "INVALID_SCORE", message: "Scores must be non-negative integers and status must indicate a completed match." });
       continue;
     }
 
-    const externalId = stableId([options.sourceCode, options.competitionName, options.season, parsedDate.iso, homeTeam, awayTeam]);
+    const externalId = stableId([options.sourceCode, competitionName, season, parsedDate.iso, homeTeam, awayTeam]);
     if (seen.has(externalId)) {
       issues.push({ row: rowNumber, code: "DUPLICATE_ROW", message: "Duplicate source row identity; retained the first occurrence." });
       continue;
