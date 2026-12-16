@@ -598,3 +598,14 @@ Create the minimal application skeleton and test configuration only after select
 - Added a regression test for an invalid ensemble weight.
 - Changes are on `foundation/application-skeleton`; the latest code commits are `0456371`, `446f525`, `cf56050` and `6c9eae9`. CI must pass on the resulting head before this work is considered verified.
 - This is defensive correctness work only. It does not improve the historical model's measured accuracy, and no rho parameter has been enabled or estimated.
+
+
+## 2026-12-16 — Dixon-Coles rho research experiment
+
+- Re-downloaded and checksum-checked the historical workflow artifact; ZIP integrity passed. Extracted only into the temporary working audit folder; no raw data was imported into Neon or committed to Git.
+- Reproduced the current decayed venue-split Poisson prequential state updates in a streaming audit over 1,389,572 reconciled fixtures. Input order was verified (zero adjacent competition/date ordering violations); all same-day fixtures were forecast before same-day settlement.
+- Fitted one global rho only on 95,628 eligible fixtures in 2022–2023, then froze it for a 93,211-fixture 2024–2025 chronological holdout. Fitted rho = -0.03314397; naive match-independent approximate 95% Wald interval [-0.04141826, -0.02486969].
+- On the holdout, rho modestly improved Poisson 1X2 Brier by 0.00004218 and log loss by 0.00006873; BTTS Brier improved by 0.00009525 and log loss by 0.00020904. Over 1.5 Brier improved slightly but log loss worsened by 0.00001339. Over 2.5 and Over 3.5 were unchanged, as expected from a low-score-only adjustment.
+- This is a small research improvement, not an 80% accuracy breakthrough. 1X2 figures are Poisson-only, not the production Elo ensemble. BTTS remains gated.
+- Full methodology and metrics: [Dixon-Coles rho experiment](DIXON_COLES_RHO_EXPERIMENT.md).
+- Do not enable or hard-code rho yet. The next version must carry rho in the trained artifact, apply it consistently in backtest and inference, evaluate the full Elo ensemble, and reserve a newer forward window because 2024–2025 has now been examined for this experiment.
