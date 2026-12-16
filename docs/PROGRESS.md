@@ -438,3 +438,27 @@ Create the minimal application skeleton and test configuration only after select
 - The new merged-data workflow run `49901589597` has completed both source downloads and coverage audit, completed source reconciliation, and is currently training the 2018-2023 validation model; the 2024-2025 holdout and artifact upload are queued.
 - Application CI on commit `726e5180` passed lint, typecheck, unit tests and production build.
 - No model metric from the merged archive is claimed until this workflow finishes and its artifact is inspected.
+
+
+## 2026-12-16 — Neutral prediction and strict same-day fixture slate
+
+### User requirements translated into enforceable rules
+- No fixed home-team Elo advantage: Elo default and historical trainer now use a zero-point venue adjustment. Equal ratings therefore produce equal home/away win probabilities.
+- Initial Poisson priors are symmetric at 1.30 goals for either venue. Venue-specific attack/defence effects may emerge only from observed historical data with shrinkage; this is empirical evidence, not a manual team preference.
+- No team-name, club-reputation, country, competition-popularity or home/away-label bonus is allowed.
+- Daily slate uses Africa/Lagos local calendar day only. Fixtures must be scheduled, have a valid distinct team identity, have no confirmed result, and have kickoff strictly after the current timestamp.
+- Daily target is 21 real fixtures; hard cap is 25. If only 7 eligible fixtures exist, show 7 and a shortfall rather than adding tomorrow's fixtures or inventing matches.
+- If more than 25 are eligible, rotate across competitions and choose by kickoff order within each competition. Selection is independent of model-predicted winner.
+- The 21–25 fixture count is not a promise that every market has a publishable pick; market-level validation and confidence gates still apply.
+
+### Code delivered
+- `src/lib/domain/daily-slate.ts`: timezone-aware, same-day-only slate selector, competition-balanced cap, and shortfall reporting.
+- `src/lib/domain/daily-slate.test.ts`: tests for past/tomorrow/finished filtering, 25 cap, competition spread, fewer-than-21 handling, invalid teams, and Lagos midnight boundary.
+- `src/app/api/fixtures/today/route.ts`: DB-backed current-day fixture endpoint with Africa/Lagos date filtering.
+- `src/lib/domain/predictor.ts`, `src/lib/domain/elo.ts`, and `scripts/train-historical-baseline.py`: remove hard-coded Elo home advantage; make initial venue goal priors symmetric.
+- `docs/ARCHITECTURE.md` and `docs/PREDICTION_AND_LEARNING_STRATEGY.md`: record neutrality and daily slate contract.
+
+### Verification status
+- GitHub CI was triggered for the daily-slate and API changes. Latest run IDs: `49903322743` and `49903336324` (pending at the time of this update).
+- Historical trainer must be rerun with neutral Elo settings. Prior holdout metrics are not valid for the revised neutral configuration and must not be presented as the new model's measured accuracy.
+- Database provisioning and import remain blocked by the Vercel-managed Neon integration; the daily API cannot return live data until a dedicated PUNTER database is provisioned and populated.
