@@ -94,7 +94,7 @@ export default async function HomePage() {
 
       <footer>
         <span>PUNTER AI · PRIVATE INSTANCE</span>
-        <span>Only verified data enters training or result settlement. Attribution is displayed where source terms require it.</span>
+        <span>Only verified data enters training or result settlement. <a href="https://sportscore.com" target="_blank">Powered by SportScore</a>.</span>
       </footer>
     </main>
   );
