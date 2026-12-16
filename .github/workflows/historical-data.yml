@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/historical-data.yml"
       - "scripts/measure-openfootball.mjs"
+      - "scripts/train-historical-baseline.py"
   workflow_dispatch:
 
 permissions:
