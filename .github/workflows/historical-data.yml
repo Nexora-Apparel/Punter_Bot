@@ -8,6 +8,7 @@ on:
       - "scripts/measure-openfootball.mjs"
       - "scripts/train-historical-baseline.py"
       - "scripts/merge-historical-sources.py"
+      - "scripts/extract-upcoming-openfootball.mjs"
   workflow_dispatch:
 
 permissions:
@@ -76,6 +77,8 @@ jobs:
           node-version: 22
       - name: Downloaded archive coverage audit
         run: node scripts/measure-openfootball.mjs datasets coverage
+      - name: Extract future fixtures from public schedules
+        run: node scripts/extract-upcoming-openfootball.mjs datasets coverage/upcoming-fixtures.jsonl
       - name: Merge and deduplicate historical sources
         run: python scripts/merge-historical-sources.py coverage/schochastics-results.jsonl.gz coverage/historical-results.jsonl coverage/merged-historical-results.jsonl.gz
       - name: Train and evaluate validation window (2018-2023)
@@ -90,6 +93,8 @@ jobs:
           validation = json.loads(Path("coverage/validation-2018-2023.json").read_text())
           holdout = json.loads(Path("coverage/holdout-2024-2025.json").read_text())
           merge = json.loads(Path("coverage/merge-report.json").read_text())
+          fixture_summary = json.loads(Path("coverage/upcoming-fixtures-summary.json").read_text())
+          upcoming = [json.loads(line) for line in Path("coverage/upcoming-fixtures.jsonl").read_text().splitlines() if line.strip()]
           Path("data").mkdir(exist_ok=True)
           seed = {
               "summary": holdout["summary"],
@@ -99,6 +104,7 @@ jobs:
               "sourceMerge": merge
           }
           Path("data/model-state-seed.json").write_text(json.dumps(seed, separators=(",", ":")))
+          Path("data/upcoming-fixtures.json").write_text(json.dumps({"summary": fixture_summary, "fixtures": upcoming}, separators=(",", ":")))
           PY
       - name: Commit refreshed model seed to development branch
         env:
@@ -106,7 +112,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/model-state-seed.json
+          git add data/model-state-seed.json data/upcoming-fixtures.json
           if ! git diff --cached --quiet; then
             git commit -m "data(model): refresh historical model state seed"
             git push origin "HEAD:${GITHUB_REF_NAME}"
