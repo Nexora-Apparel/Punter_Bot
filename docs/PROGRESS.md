@@ -537,3 +537,33 @@ Create the minimal application skeleton and test configuration only after select
 3. Resolve timezone-aware kickoff normalization for upcoming fixtures before database insertion and daily publication.
 4. Verify separate Preview/Production Neon branch mapping. Only the Neon default `main` branch is currently visible, despite Vercel integration variables targeting both environments.
 5. Implement application-level private authentication and protect admin/import operations before any production deployment.
+
+## 2026-12-16 — Neutral Elo update correction and asymmetric fixture tests
+
+### Corrected hidden home-side bias in rating updates
+- A code review found that `predictElo1X2` already used zero fixed home advantage, but `updateEloAfterResult` still defaulted to a 60-point home advantage.
+- This could introduce a systematic home-side bias during incremental rating updates even though forecast-time Elo was neutral.
+- Changed the default update advantage from 60 to 0. The historical trainer already used `ELO_HOME_ADVANTAGE = 0.0`; this aligns live/incremental Elo updates with the trained baseline.
+- Added exact tests: equal 1500 ratings plus a home win now update to 1510/1490 with K=20, and home/away outcomes update symmetrically.
+- Added a predictor test asserting that a fixture with different venue-specific team strengths produces different expected goals and different home/away ensemble probabilities. This is not a forced inequality rule; truly equal evidence is allowed to produce equal probabilities.
+- Latest code commit: `8fe153ded3db02839582eba0f655224c5ea8ffa5`.
+- GitHub Actions CI runs `49909195842` and `49909186013` passed for this commit; lint, TypeScript, unit tests and production build completed successfully.
+
+### Historical baseline — honest quality status
+- Inspected the downloaded, checksum-verified historical artifact (SHA-256 `684c115875890badf687ccdb0b69aab4cd33fddd2562567a74909df4d9aec3e1`).
+- The 2024–2025 chronological prequential holdout has 93,211 evaluated fixtures. Overall accuracy: 1X2 ensemble 50.91%; BTTS 55.06%; Over 1.5 71.69%; Over 2.5 59.00%; Over 3.5 72.73%.
+- Selective 1X2 ensemble at >=70% confidence: 82.63% accuracy on 5,595 selections, only 6.00% coverage. This must not be described as overall accuracy.
+- Selective Over 1.5 at >=80% probability: 83.10% on 21,021 selections (22.55% coverage). Over 2.5 at >=90%: 90.56% on 773 selections (0.83% coverage). Over 3.5 at >=80%: 82.43% on 30,191 selections (32.39% coverage).
+- BTTS remains weak and blocked from publication. 1X2 overall accuracy is not yet strong enough to label the baseline production-grade. Treat this as a research baseline, not a promise of future performance.
+- Backtest is prequential: fixtures are processed in chronological order; each day's fixtures are forecast before that day's results update team/competition/Elo state. The 2024–2025 holdout uses only prior chronological results available at each forecast date.
+
+### Neon state verification
+- Read-only query confirms: 249 competitions, 16,742 teams, one model version, 249 model-state snapshots, seven registered source/pipeline records.
+- Raw fixture and match-result tables remain empty (0 fixtures, 0 results). Historical training/model-state seed is present, but the raw reconciled archive has not yet been imported into Neon.
+- No daily slate was generated from the current public schedule: extracted schedule starts 2026-12-18, while the Nigeria local date checked was 2026-12-16.
+
+### Next engineering priority
+1. Build a chronological, leakage-safe challenger for 1X2 and goal markets; compare against this baseline on the same untouched holdout.
+2. Estimate and validate competition-specific Dixon-Coles low-score correlation rather than leaving `rho=0`.
+3. Add explicit output invariants: each 1X2 triplet sums to 1, each binary market sums to 1, finite values only, and no artificial forced home/away inequality.
+4. Do not publish markets that fail calibration/coverage gates. Keep private authentication ahead of public production deployment.
