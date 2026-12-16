@@ -33,7 +33,7 @@ function toOrdinal(year: number, month: number, day: number): number | null {
 }
 
 function parseDateBounds(dateRange: string, season: string): DateBounds | null {
-  const range = dateRange.match(/#\s*Date\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s*-\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
+  const range = dateRange.match(/#\s*Dates?\s+(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s*-\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+)?([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
   if (range) {
     const startYear = Number(range[3]);
     const endYear = Number(range[6]);
@@ -67,7 +67,7 @@ function parseFootballDate(
   previousOrdinal: number | null,
   bounds: DateBounds | null
 ): { iso: string; ordinal: number } | null {
-  const weekday = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
+  const weekday = value.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?(?:\s+\d{1,2}:\d{2}\b.*)?$/i);
   const numeric = value.trim().match(/^(\d{1,2})\.(\d{1,2})\.?$/);
   let month: number;
   let day: number;
@@ -125,7 +125,7 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
   const headerParts = header.split("|").map((part) => part.trim());
   const competitionName = options.competitionName ?? headerParts[0] ?? "";
   const season = options.season ?? headerParts[1] ?? "";
-  const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
+  const dateRange = lines.find((line) => /^\s*#\s*Dates?\s+/i.test(line)) ?? "";
   const bounds = parseDateBounds(dateRange, season);
   const yearMatch = dateRange.match(/\b(?:19|20)\d{2}\b/);
   const fallbackYear = bounds?.fixedYear ?? bounds?.startYear ?? (yearMatch ? Number(yearMatch[0]) : Number((season.match(/\b(?:19|20)\d{2}\b/) ?? [])[0]));
@@ -150,7 +150,7 @@ export function parseFootballTxt(input: string, options: FootballTxtOptions): Fo
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
 
-    const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
+    const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?(?:\s+\d{1,2}:\d{2}\b.*)?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
     if (isDate) {
       const parsed = parseFootballDate(trimmed, fallbackYear, previousOrdinal, bounds);
       currentDate = parsed?.iso ?? null;
