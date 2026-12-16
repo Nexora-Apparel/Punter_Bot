@@ -469,3 +469,31 @@ Create the minimal application skeleton and test configuration only after select
 - GitHub Actions run `49903511499` passed all gates on the corrected slate implementation: install, lint, typecheck, unit tests, and production build.
 - This verifies the application code and selector tests, not live database/API operation. The dedicated Neon database is still not provisioned.
 - Neutral-parameter historical retraining is still required before any earlier selective-accuracy figures can be reused. Prior holdout figures belong to the previous model configuration.
+
+## 2026-12-16 — PUNTER AI Neon provisioning and schema migrations
+
+### Build diagnosis
+- Inspected the failed Vercel deployment build log. The deployment was built from older commit `bd81a8e3c842a9f05fee10ae7117f1ab4899a4ae`, where `src/lib/ingestion/football-txt.ts` did not yet define `stableId`.
+- The current `foundation/application-skeleton` branch contains the deterministic source-scoped `stableId` helper. Current branch head before this progress update: `c0b4cf3a25940072d26ade0aa5e9a3b8da7bb9a0`.
+- GitHub Actions push run `49903712297` completed successfully for that head. This verifies CI for current source; it does not change the older Vercel deployment.
+- No source rewrite was needed for the stale deployment's reported TypeScript error. A fresh Vercel deployment remains unverified and is not being forced while deployment-rate and private-auth gates remain.
+
+### Neon database provisioning
+- Confirmed dedicated Neon project `PUNTER-AI` exists in the Nexora Apparel Vercel-managed Neon organisation.
+- Project ID: `hidden-brook-87601994`; PostgreSQL 18; Free plan; AWS US East 1 region; 1 GiB branch logical-size limit.
+- Default branch `main` (`br-proud-firefly-avagano2`) reached `ready`.
+- Vercel project `punter-ai` has Neon integration environment variables including `DATABASE_URL` targeted at Preview and Production. Secret values were not read into logs or exposed.
+- Only the Neon default `main` branch is currently visible. Separate Preview branch isolation is not yet confirmed; do not assume Preview and Production are isolated merely because both Vercel targets have integration variables.
+
+### Database migrations applied and verified
+- Applied `drizzle/0001_initial.sql` through Neon’s temporary-branch migration workflow. The temporary branch was tested for all 14 expected PUNTER public tables before applying to `main`; temporary branch was deleted after successful apply.
+- Applied `drizzle/0002_model_state_and_learning.sql` through the same workflow. The temporary branch was tested for all 16 expected PUNTER public tables before applying to `main`; temporary branch was deleted after successful apply.
+- Post-apply read-only verification on `main`: 16 public base tables and 39 public indexes. Tables include sources, competitions, teams, aliases, fixtures, source records, fixture links, match results, ingestion runs, model versions, predictions, outcomes, imports, model state snapshots and learning events.
+- No historical records or fixtures have been imported yet. Schema readiness is not data-ingestion readiness.
+
+### Next gates
+1. Verify Preview/Production branch mapping and create a separate Preview branch only through a supported Vercel integration mapping.
+2. Implement and test the historical import orchestrator against the migrated schema; preserve source licences, attribution and conflict quarantine.
+3. Import the reconciled historical dataset in bounded, resumable batches; measure actual database coverage and row counts.
+4. Retrain the neutral model on merged data and retain chronological validation plus untouched holdout evaluation.
+5. Implement private authentication before any production deployment or public exposure.
