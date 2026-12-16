@@ -75,8 +75,10 @@ jobs:
           node-version: 22
       - name: Downloaded archive coverage audit
         run: node scripts/measure-openfootball.mjs datasets coverage
-      - name: Train and chronologically backtest initial Poisson model
-        run: python scripts/train-historical-baseline.py coverage/schochastics-results.jsonl.gz coverage/initial-model.json
+      - name: Train and evaluate validation window (2018-2023)
+        run: PUNTER_EVAL_START=2018-01-01 PUNTER_EVAL_END=2023-12-31 python scripts/train-historical-baseline.py coverage/schochastics-results.jsonl.gz coverage/validation-2018-2023.json
+      - name: Train and evaluate untouched recent holdout (2024-2025)
+        run: PUNTER_EVAL_START=2024-01-01 PUNTER_EVAL_END=2025-12-31 python scripts/train-historical-baseline.py coverage/schochastics-results.jsonl.gz coverage/holdout-2024-2025.json
       - name: Upload normalized historical results, model seed and coverage
         uses: actions/upload-artifact@v4
         with:
