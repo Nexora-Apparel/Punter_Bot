@@ -90,7 +90,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
         set: { displayName: "SportScore Public REST", termsUrl: "https://sportscore.com/developers/", attributionText: "Powered by SportScore", enabled: true }
       });
 
-      async function getCompetition(fixture: ProviderFixture, raw: SportScoreMatch): Promise<{ id: string; canonicalName: string }> {
+      async function getCompetition(fixture: ProviderFixture, raw: SportScoreMatch): Promise<{ id: number; canonicalName: string }> {
         const [alias] = await tx.select({
           competitionId: competitionAliases.competitionId
         }).from(competitionAliases).where(and(
@@ -129,7 +129,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
         return competition;
       }
 
-      async function getTeam(name: string, externalId: string, countrySlug?: string): Promise<string> {
+      async function getTeam(name: string, externalId: string, countrySlug?: string): Promise<number> {
         const [alias] = await tx.select({ teamId: teamAliases.teamId })
           .from(teamAliases).where(and(
             eq(teamAliases.sourceCode, SOURCE_CODE),
