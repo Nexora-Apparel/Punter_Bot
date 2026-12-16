@@ -14,6 +14,8 @@ export type MarketProbabilities = {
   under15: number;
   over25: number;
   under25: number;
+  over35: number;
+  under35: number;
 };
 
 function logFactorial(value: number): number {
@@ -75,11 +77,13 @@ export function deriveMarketProbabilities(matrix: Scoreline[]): MarketProbabilit
   const bttsYes = matrix.filter((s) => s.homeGoals > 0 && s.awayGoals > 0).reduce((sum, s) => sum + s.probability, 0);
   const over15 = matrix.filter((s) => s.homeGoals + s.awayGoals >= 2).reduce((sum, s) => sum + s.probability, 0);
   const over25 = matrix.filter((s) => s.homeGoals + s.awayGoals >= 3).reduce((sum, s) => sum + s.probability, 0);
+  const over35 = matrix.filter((s) => s.homeGoals + s.awayGoals >= 4).reduce((sum, s) => sum + s.probability, 0);
 
   return {
     homeWin, draw, awayWin,
     bttsYes, bttsNo: 1 - bttsYes,
     over15, under15: 1 - over15,
-    over25, under25: 1 - over25
+    over25, under25: 1 - over25,
+    over35, under35: 1 - over35
   };
 }
