@@ -12,6 +12,6 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/health|api/cron|sign-in|setup-required|access-denied|_next/static|_next/image|favicon.ico).*)"
+    "/((?!api/auth|api/health|api/cron|api/preview|sign-in|setup-required|access-denied|_next/static|_next/image|favicon.ico).*)"
   ]
 };
