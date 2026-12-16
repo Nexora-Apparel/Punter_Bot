@@ -42,11 +42,11 @@ export function predictElo1X2(
 
   const exponent = (ratings.away - (ratings.home + homeAdvantage)) / scale;
   const homeConditional = 1 / (1 + 10 ** exponent);
-  const nonDraw = 1 - drawProbability;
+  const homeWin = clamp(homeConditional - 0.5 * drawProbability, 0, 1 - drawProbability);
   return {
-    homeWin: nonDraw * homeConditional,
+    homeWin,
     draw: drawProbability,
-    awayWin: nonDraw * (1 - homeConditional)
+    awayWin: 1 - drawProbability - homeWin
   };
 }
 
