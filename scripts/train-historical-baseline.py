@@ -23,6 +23,10 @@ BIN_COUNT = 10
 ELO_K = 20.0
 ELO_HOME_ADVANTAGE = 0.0
 ENSEMBLE_ELO_WEIGHT = 0.5
+MODEL_VERSION = "venue-split-decayed-poisson-plus-elo-neutral-v2"
+
+if BASE_HOME_GOALS != BASE_AWAY_GOALS or ELO_HOME_ADVANTAGE != 0.0:
+    raise RuntimeError("Neutral model invariant violated: venue priors and Elo advantage must be symmetric.")
 
 
 @njit
@@ -342,9 +346,12 @@ def main():
         }
 
     summary = {
-        "model": "venue-split-decayed-poisson-plus-elo-v1",
+        "model": MODEL_VERSION,
+        "baseHomeGoals": BASE_HOME_GOALS,
+        "baseAwayGoals": BASE_AWAY_GOALS,
         "eloK": ELO_K,
         "eloHomeAdvantage": ELO_HOME_ADVANTAGE,
+        "venuePolicy": "symmetric priors; zero fixed Elo venue advantage; learned venue effects only from historical observations",
         "ensembleEloWeight": ENSEMBLE_ELO_WEIGHT,
         "evaluationStart": EVALUATION_START_TEXT,
         "evaluationEnd": EVALUATION_END_TEXT,
