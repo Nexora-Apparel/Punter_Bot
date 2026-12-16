@@ -283,3 +283,33 @@ Create the minimal application skeleton and test configuration only after select
 3. Implement Dixon-Coles and Elo model modules and all requested markets.
 4. Add immutable forecast snapshots, result settlement, learning ledger, and chronological evaluation.
 5. Run tests/build/CI and complete private-access/deployment checks.
+
+
+### Initial model implementation checkpoint — 2026-12-16
+
+#### Implemented in the working branch
+- Extended the canonical market probability output to include Over/Under 3.5 goals, complementing 1.5 and 2.5.
+- Added a Dixon-Coles low-score dependence adjustment module with explicit rho validation and normalized scoreline output.
+- Added a time-ordered Elo 1X2 probability module with home advantage, draw probability, and a post-result rating update function.
+- Added tests for 3.5 market complementarity, Dixon-Coles normalization/validation, and Elo probability normalization/rating updates.
+- These are model primitives, not trained models. Expected-goal estimation from historical records, parameter estimation, feature fitting, calibration, backtesting, and production evaluation remain to be implemented.
+
+#### Commits
+- 3.5 probability market: `e42d66a55b8280d11e83c54a09955646d570dffd`
+- Dixon-Coles implementation: `f08b90857f3ac973f5bbc9be4789eec94b04d09b`
+- Elo implementation: `14f713c5e03bc63753789ef6724d7fcc51c89ad0`
+- 3.5 market tests: `980176ec504c1a1c420541db64baeb4c338b982b`
+- Dixon-Coles tests: `d64d4fd959dbe08da0d38b08e8d91273f6f5c0ca`
+- Elo tests: `8ae2b27fbaa929431309b9c97187ec6a4499c3e4`
+
+#### Verification
+- GitHub accepted all source and test file writes.
+- No TypeScript compile, unit test, lint, or production build has yet been executed. CI status remains unverified.
+- No historical records have yet been downloaded or imported; no live provider key or database is connected.
+
+#### Next coding tasks
+1. Implement historical dataset import/coverage reporting and robust feature aggregation.
+2. Implement expected-goal estimation from historical data with competition priors and shrinkage.
+3. Add prediction snapshots, settlement ledger, post-result Elo/strength updates, and chronological walk-forward evaluation.
+4. Add schema/migration support for model state and learning events.
+5. Verify CI/build and resolve private database/auth blockers before launch.
