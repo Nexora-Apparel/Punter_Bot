@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
+import { sources } from "@/lib/db/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,10 +19,13 @@ export async function GET() {
   try {
     const db = getDatabase();
     await db.execute(sql`select 1`);
+    const [previewProbe] = await db.select({ id: sources.id }).from(sources)
+      .where(eq(sources.code, "punter_preview_branch_probe")).limit(1);
     return NextResponse.json({
       service: "punter-ai",
       status: "ok",
       database: "connected",
+      databaseBranchProbe: previewProbe ? "preview-branch-confirmed" : "not-preview-branch",
       timestamp: new Date().toISOString()
     });
   } catch {
