@@ -301,7 +301,8 @@ async function main() {
       httpStatus: spec.status,
       bytes: spec.text.length,
       discoveredApiPaths: specPaths,
-      fixturesEndpointContract: fixturesSpec
+      fixturesEndpointContract: fixturesSpec,
+      searchEndpointContract: extractPathBlock(spec.text, "/api/v1/search/")
     },
     dailyFixtures: endpointSummary("all football fixtures for 2026-12-16 UTC", daily),
     nigeriaDay: endpointSummary("Nigeria Premier League fixtures for 2026-12-16 UTC", nigeriaDay),
