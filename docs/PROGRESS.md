@@ -567,3 +567,23 @@ Create the minimal application skeleton and test configuration only after select
 2. Estimate and validate competition-specific Dixon-Coles low-score correlation rather than leaving `rho=0`.
 3. Add explicit output invariants: each 1X2 triplet sums to 1, each binary market sums to 1, finite values only, and no artificial forced home/away inequality.
 4. Do not publish markets that fail calibration/coverage gates. Keep private authentication ahead of public production deployment.
+
+
+## 2026-12-16 — Preview database branch and deployment audit
+
+- Rechecked the current development branch: `foundation/application-skeleton` now points to `e36262ece523e7779ae2c9cf5fc61c64867a6cb2`. The documentation commit recording the neutral Elo correction passed GitHub Actions CI run `49909431456`.
+- Reconciled the Neon branch inventory. There are two branches:
+  - Production/default `main`: `br-proud-firefly-avagano2`.
+  - Preview `preview/foundation/application-skeleton`: `br-floral-snow-av1qh1ba`, parented from main.
+- Read-only row counts on production main: 16,742 teams, 249 competitions, 249 model-state snapshots, seven sources, zero fixtures and zero match results.
+- Read-only row counts on the Preview branch: zero teams, zero competitions, zero snapshots, zero sources, zero fixtures and zero match results. This is an empty isolated preview branch, not a copy of the seeded production data.
+- Vercel environment-variable metadata confirms the Neon integration created separate Preview and Production targets for database variables, but values were not decrypted or exposed. The presence of targets alone does not prove the preview runtime is resolving to the preview branch. Validate with a non-secret runtime branch identity check before importing or writing data.
+- The latest deployment card for this branch still points to older commit `07e66f8c73a47f44ec239df62a6698b662738cfe`, URL `https://punter-dv6ps22ea-nexora-apparel.vercel.app`, state READY. It is not a deployment of current head `e36262e`; do not use it as evidence that the latest code is deployed.
+- Production remains gated on private authentication, and Preview remains protected. No production deployment was initiated.
+
+### Revised next steps
+1. Verify Vercel Preview runtime branch identity without disclosing database credentials; ensure Preview writes can never reach production main.
+2. Seed Preview deliberately from the current model-state baseline only after branch mapping is proven, or keep it empty for isolated integration tests.
+3. Build a leakage-safe Dixon-Coles rho estimation experiment using a calibration window that ends before the untouched 2024–2025 holdout. Compare `rho=0` and estimated rho on identical fixtures and report per-market accuracy, Brier, log loss, ECE and sample coverage. Do not enable rho unless it improves proper scoring rules without harming calibration.
+4. Add probability invariants and publication gates, then run the full CI suite.
+5. Keep raw historical fixture/result import separate from model-state seeding; production raw tables are still empty.
