@@ -46,7 +46,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       service: "punter-ai",
-      status: ingestion.complete ? "completed" : "partial",
+      status: ingestion.complete && !predictionError ? "completed" : "partial",
       localDate: today,
       requestedWindowUtc: { from: fromUtc, to: toUtc },
       ingestion,
