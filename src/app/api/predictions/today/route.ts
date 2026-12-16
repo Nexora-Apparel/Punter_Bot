@@ -4,7 +4,7 @@ import { generateDailyPredictions } from "@/lib/predictions/generate-daily";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function POST() {
   const access = await getOwnerSession();
   if (access.status === "not_configured") {
     return NextResponse.json({ service: "punter-ai", status: "locked", reason: "owner_access_not_configured" }, { status: 503 });
@@ -12,14 +12,12 @@ export async function GET() {
   if (access.status !== "authorized") {
     return NextResponse.json({ service: "punter-ai", status: "unauthorized" }, { status: 401 });
   }
-
   try {
     const result = await generateDailyPredictions();
     return NextResponse.json({ service: "punter-ai", status: "completed", result });
   } catch (error) {
     return NextResponse.json({
-      service: "punter-ai",
-      status: "failed",
+      service: "punter-ai", status: "failed",
       error: error instanceof Error ? error.message : "Daily prediction generation failed."
     }, { status: 500 });
   }

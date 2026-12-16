@@ -1,4 +1,5 @@
 import { desc, sql } from "drizzle-orm";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
 import { fixtures, matchResults, modelVersions, predictions, sources } from "@/lib/db/schema";
@@ -44,10 +45,10 @@ export default async function HomePage() {
   }
 
   const sections = [
-    { title: "Fixtures", description: "Daily fixtures with source freshness, competition coverage and kickoff verification.", status: metrics.fixtures ? "Stored and awaiting forecast gates" : "No fixtures imported" },
-    { title: "Predictions", description: "Independent Poisson, Elo and calibrated market probabilities.", status: metrics.forecasts ? "Forecast records stored" : "Publication remains gated" },
-    { title: "Results", description: "Confirmed full-time results, immutable settlement and conflict quarantine.", status: metrics.results ? "Results stored" : "Awaiting verified results" },
-    { title: "Performance", description: "Chronological accuracy, Brier score, log loss, calibration and coverage.", status: "Research metrics; no accuracy guarantee" }
+    { title: "Fixtures", href: "/fixtures", description: "Daily fixtures with source freshness, competition coverage and kickoff verification.", status: metrics.fixtures ? "Stored and awaiting forecast gates" : "No fixtures imported" },
+    { title: "Predictions", href: "/predictions", description: "Independent Poisson, Elo and calibrated market probabilities.", status: metrics.forecasts ? "Forecast records stored" : "Publication remains gated" },
+    { title: "Results", href: "/results", description: "Confirmed full-time results, immutable settlement and conflict quarantine.", status: metrics.results ? "Results stored" : "Awaiting verified results" },
+    { title: "Performance", href: "/performance", description: "Chronological accuracy, Brier score, log loss, calibration and coverage.", status: "Research metrics; no accuracy guarantee" }
   ];
 
   return (
@@ -84,11 +85,11 @@ export default async function HomePage() {
 
       <section className="module-grid">
         {sections.map((section) => (
-          <article className="module-card" key={section.title}>
+          <Link href={section.href} className="module-card" key={section.title}>
             <div className="module-card-top"><h3>{section.title}</h3><span className="status-dot" /></div>
             <p>{section.description}</p>
             <span className="module-status">{section.status}</span>
-          </article>
+          </Link>
         ))}
       </section>
 
