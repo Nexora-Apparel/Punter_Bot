@@ -240,3 +240,14 @@ This section supersedes any interpretation of the earlier delivery sequence that
 ### Delivery timebox
 - Target a three-calendar-day initial usable private MVP. Prioritize historical import, two robust baseline models, market probabilities, immutable settlement/learning ledger, walk-forward evaluation, and private access.
 - The timebox is not permission to skip security, licensing, data validation, tests, or to claim unverified accuracy. External account activation and hosting/database provisioning may remain blockers.
+
+
+## 11. Neutral model and strict daily slate
+
+- The prediction engine must not assign manual preference based on home/away label, club reputation, competition popularity, or identity.
+- Elo's baseline is symmetric: equal ratings produce equal home/away win probabilities and the default fixed home advantage is zero. Updates are result-driven and zero-sum.
+- Poisson starting priors are equal across venues; later venue-specific differences are estimated from data with shrinkage, not hard-coded assumptions.
+- The daily publication window is the current Africa/Lagos calendar date only. Fixtures after local midnight belong to the next day's slate and cannot appear early.
+- Daily fixture target is 21; hard maximum is 25. A short real-world fixture list remains short and is reported as such. Do not pad with future dates, duplicate fixtures, or low-quality invented events.
+- When capping a large slate, distribute selection across competitions before selecting additional fixtures from any one competition. This rotation is independent of predicted winner and team identity.
+- Fixture count is not a promise of 21 publishable selections. Market-level confidence gates and data quality remain mandatory.
