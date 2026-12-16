@@ -36,6 +36,38 @@ describe("parseFootballTxt", () => {
     expect(result.issues[0].code).toBe("INVALID_SCORE");
   });
 
+
+  it("parses compact day-month dates, kickoff times and half-time score suffixes", () => {
+    const input = `= Nigeria | Premier Football League 2016/2017
+# Date Thu Jan 14 2016 - Fri Sep 16 2016
+▪ Matchday 1
+  14.01.
+    16:00  Kano Pillars FC v Ifeanyi Ubah FC 3-0
+  15.01.
+    16:00  ABS FC v Akwa United FC 3-1 (2-1)
+`;
+    const result = parseFootballTxt(input, { sourceCode: "openfootball-world", season: "2016-17" });
+    expect(result.results).toHaveLength(2);
+    expect(result.fixtures[0].kickoffAt).toBe("2016-01-14T00:00:00.000Z");
+    expect(result.fixtures[1].kickoffAt).toBe("2016-01-15T00:00:00.000Z");
+    expect(result.results[1]).toMatchObject({ homeGoals: 3, awayGoals: 1 });
+  });
+
+  it("advances the inferred calendar year when a season crosses December", () => {
+    const input = `= League | Season 2023/2024
+▪ Matchday 1
+  29.12.
+    Home FC v Away FC 1-0
+  02.01.
+    Home Two v Away Two 2-1
+`;
+    const result = parseFootballTxt(input, { sourceCode: "openfootball-world" });
+    expect(result.fixtures.map((fixture) => fixture.kickoffAt)).toEqual([
+      "2023-12-29T00:00:00.000Z",
+      "2024-01-02T00:00:00.000Z"
+    ]);
+  });
+
   it("rejects missing year metadata rather than guessing", () => {
     const result = parseFootballTxt("= League\n  Sat Feb 1\n    A v B 1-0", { sourceCode: "x" });
     expect(result.results).toHaveLength(0);
