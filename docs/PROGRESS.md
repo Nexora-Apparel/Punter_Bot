@@ -313,3 +313,31 @@ Create the minimal application skeleton and test configuration only after select
 3. Add prediction snapshots, settlement ledger, post-result Elo/strength updates, and chronological walk-forward evaluation.
 4. Add schema/migration support for model state and learning events.
 5. Verify CI/build and resolve private database/auth blockers before launch.
+
+
+## 2026-12-16 — Multi-source historical acquisition and CSV ingestion started
+
+### Data-source decision
+- Prioritise prediction-quality data breadth rather than a single provider.
+- Added `docs/DATA_SOURCE_ACQUISITION.md` with a source-tier plan: CC0/public-domain OpenFootball regional repositories and footballcsv; CC BY 4.0 World Football Database historical subset; ODC-By schochastics/football-data dataset subject to attribution/provenance controls; selected event-data enrichment; and free APIs for ongoing updates.
+- Explicitly distinguish free access from unrestricted rights. Exclude sources whose terms prohibit intended training/publication use, and do not bypass access controls or redistribute raw feeds.
+- Source evidence reviewed: OpenFootball world coverage and public-domain status; World Football Database 114,654-result CC BY 4.0 subset; schochastics dataset reporting 1,237,935 results across 207 domestic leagues and 20 international tournaments under ODC-By; football-data.org free coverage of 12 competitions with delayed scores and 10 calls/minute; selected StatsBomb/Wyscout event datasets.
+- Public-facing attribution obligations and source provenance must be retained.
+
+### Implementation
+- Added `src/lib/ingestion/csv-results.ts`: dependency-free CSV parser and historical result mapper supporting common Football-Data-style and normalized headers, quoted commas/escaped quotes, ISO and day/month/year dates, optional kickoff times, score validation, unscored fixtures, stable source-scoped row identities, and duplicate-row rejection.
+- Added `src/lib/ingestion/csv-results.test.ts` covering quoted team names, dates/times, scoreless fixtures, invalid scores/dates, duplicates, and missing columns.
+- Added `docs/DATA_SOURCE_ACQUISITION.md` describing source admission, data provenance, multi-source reconciliation, feature priorities, and launch gates.
+- Commits: CSV parser `4beb5cf84036db705869cefb9df3c7313def28b9`; tests `5f6f6dbdc02737b62b5745f991ef8f680ea180fe`; data source plan `65e584bfa82cdf1e1ed97181ad5947919ad9d94a`; duplicate-case test correction `a22fa41c34f628280b6473172918d19eb8048962`.
+
+### Verification and blockers
+- GitHub accepted the parser, test, and documentation commits on `foundation/application-skeleton`.
+- No local dependency install or test run has been completed; the execution environment previously failed to resolve GitHub. The test suite is authored but **not verified as passing**.
+- No historical dataset has yet been downloaded, imported, or measured in the PUNTER database. Dataset record counts are source-published claims, not PUNTER's ingested coverage.
+- Dedicated PUNTER Neon database and API credentials remain external setup blockers; implementation continues independently.
+
+### Immediate next engineering steps
+1. Add parsers/adapters for OpenFootball Football.TXT and the selected large historical CSV/Parquet exports.
+2. Add canonical ingestion validation, source manifest, coverage report and conflict-aware deduplication.
+3. Implement historical team/competition feature estimation and walk-forward training from imported results.
+4. Execute tests/CI and correct any type or runtime failures before publication.
