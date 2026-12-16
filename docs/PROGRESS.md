@@ -640,3 +640,11 @@ Create the minimal application skeleton and test configuration only after select
 - Existing adapter code already supports account-plan inspection, accessible league listing, 24-hour fixture/result windows, season-based league retrieval, pagination, finished-status validation and rate-limit metadata. Live provider acceptance has not yet run because no API key is configured.
 - Updated `docs/PROVIDER_ACCEPTANCE.md` with the current commercial model-use terms, required public attribution, history limits and Nigeria coverage acceptance rule.
 - No provider data has been fetched or imported yet. Do not claim current 2026/27 data coverage until the account is activated and sample results pass provenance, date, status and score checks.
+
+## 2026-12-16 — secure provider acceptance automation
+
+- Added `scripts/verify-five-dollar-provider.mjs`, a read-only live acceptance script. It checks the account plan, actual `NG` competition catalogue, current seasons, and completed-score/date completeness. It prints aggregate metadata only; no raw API payloads are uploaded or written to Neon.
+- Added manual workflow `.github/workflows/provider-acceptance.yml`, which reads `FOOTBALL_API_KEY` only from a GitHub Actions repository secret. It never prints the key and has read-only repository permissions.
+- Expanded `docs/PROVIDER_ACCEPTANCE.md` with one-time secret configuration and workflow execution steps.
+- No provider key is configured in this session; live acceptance remains blocked on provider activation and the user entering the key directly into GitHub Secrets. Do not ask the user to paste it into chat.
+- CI for the new commits is running; check the latest runs before marking this stage complete. The earlier CI runs #218–#222 passed.
