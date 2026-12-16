@@ -12,16 +12,27 @@ const sourceMeta = {
 };
 const monthIndex = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
 
-function parseDate(line, fallbackYear) {
-  const match = line.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
-  if (!match) return null;
-  const month = monthIndex[match[1].toLowerCase()];
-  const day = Number(match[2]);
-  const year = Number(match[3] ?? fallbackYear);
-  if (month === undefined || !Number.isInteger(year)) return null;
+function parseDate(line, fallbackYear, previousMonth) {
+  const weekday = line.trim().match(/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?$/i);
+  const numeric = line.trim().match(/^(\d{1,2})\.(\d{1,2})\.?$/);
+  let month, day, year, explicitYear = false;
+  if (weekday) {
+    month = monthIndex[weekday[1].toLowerCase()];
+    day = Number(weekday[2]);
+    year = weekday[3] ? Number(weekday[3]) : fallbackYear;
+    explicitYear = Boolean(weekday[3]);
+  } else if (numeric) {
+    day = Number(numeric[1]);
+    month = Number(numeric[2]) - 1;
+    year = fallbackYear;
+  } else {
+    return null;
+  }
+  if (month === undefined || month < 0 || month > 11) return null;
+  if (!explicitYear && previousMonth !== null && month < previousMonth && previousMonth - month > 5) year += 1;
   const date = new Date(Date.UTC(year, month, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
-  return date.toISOString().slice(0, 10);
+  return { date: date.toISOString().slice(0, 10), month, year };
 }
 
 async function walk(dir) {
@@ -52,26 +63,30 @@ for (const file of files) {
   const filenameSeason = path.basename(file).match(/^(\d{4}(?:-\d{2})?)/)?.[1] ?? "";
   const dateRange = lines.find((line) => /^\s*#\s*Date\s+/i.test(line)) ?? "";
   const year = Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
-  let currentDate = null;
+  let currentDate = null, currentYear = year, previousMonth = null;
   let rows = 0, scored = 0, annotated = 0, badDate = 0;
   let earliestDate = null, latestDate = null;
 
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("▪") || trimmed.startsWith("=")) continue;
-    if (/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?$/i.test(trimmed)) {
-      currentDate = parseDate(trimmed, year);
-      if (!currentDate) badDate++;
+    const isDate = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}(?:\s+\d{4})?|\d{1,2}\.\d{1,2}\.?)$/i.test(trimmed);
+    if (isDate) {
+      const parsed = parseDate(trimmed, currentYear, previousMonth);
+      currentDate = parsed?.date ?? null;
+      if (parsed) { currentYear = parsed.year; previousMonth = parsed.month; }
+      else badDate++;
       continue;
     }
-    const match = line.match(/^\s*(.+?)\s+v\s+(.+?)\s+(\d+)\s*-\s*(\d+)(?:\s+\[(.+?)\])?\s*$/i);
+
+    const match = line.match(/^\s*(?:\d{1,2}:\d{2}\s+)?(.+?)\s+v\s+(.+?)\s+(\d+)\s*-\s*(\d+)(?:\s+\(\d+\s*-\s*\d+\))?(?:\s+\[(.+?)\])?\s*$/i);
     if (!match) continue;
     rows++;
     if (!currentDate) { badDate++; continue; }
 
     const item = {
       source: meta.repo, licence: meta.licence, sourceFile: relative,
-      competition, season: filenameSeason || String(year), date: currentDate,
+      competition, season: filenameSeason || String(currentYear), date: currentDate,
       home: match[1].trim(), away: match[2].trim(),
       homeGoals: Number(match[3]), awayGoals: Number(match[4]),
       annotation: match[5]?.trim() ?? null
