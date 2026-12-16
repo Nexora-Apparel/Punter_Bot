@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { predictFromHistoricalModel, type HistoricalModelArtifact } from "./predictor";
+
+const artifact: HistoricalModelArtifact = {
+  summary: {
+    model: "venue-split-decayed-poisson-plus-elo-v1",
+    trainedThrough: "2026-10-12",
+    ensembleEloWeight: 0.5,
+    eloHomeAdvantage: 60
+  },
+  modelState: {
+    england: {
+      leagueHomeGoals: 1.48,
+      leagueAwayGoals: 1.12,
+      drawRate: 0.25,
+      matchesEffective: 900,
+      teams: {
+        arsenal: {
+          homeAttack: 1.2, homeDefence: 0.85, homeGamesEffective: 18,
+          awayAttack: 1.1, awayDefence: 0.9, awayGamesEffective: 16, eloRating: 1650
+        },
+        liverpool: {
+          homeAttack: 1.15, homeDefence: 0.88, homeGamesEffective: 17,
+          awayAttack: 1.25, awayDefence: 0.8, awayGamesEffective: 19, eloRating: 1680
+        }
+      }
+    }
+  }
+};
+
+describe("historical model inference", () => {
+  it("builds all supported markets from trained competition and team strengths", () => {
+    const forecast = predictFromHistoricalModel({
+      artifact, competition: "England", homeTeam: "Arsenal FC", awayTeam: "Liverpool"
+    });
+    expect(forecast.teamHistoryAvailable).toBe(true);
+    expect(forecast.trainedThrough).toBe("2026-10-12");
+    expect(forecast.expectedGoals.home).toBeGreaterThan(0);
+    expect(forecast.expectedGoals.away).toBeGreaterThan(0);
+    expect(forecast.ensembleOneXTwo.home + forecast.ensembleOneXTwo.draw + forecast.ensembleOneXTwo.away).toBeCloseTo(1, 12);
+    expect(forecast.markets.overUnder15.probabilities.over + forecast.markets.overUnder15.probabilities.under).toBeCloseTo(1, 12);
+    expect(forecast.markets.overUnder25.probabilities.over + forecast.markets.overUnder25.probabilities.under).toBeCloseTo(1, 12);
+    expect(forecast.markets.overUnder35.probabilities.over + forecast.markets.overUnder35.probabilities.under).toBeCloseTo(1, 12);
+  });
+
+  it("keeps BTTS visible but blocks it from confident publication pending calibration", () => {
+    const forecast = predictFromHistoricalModel({
+      artifact, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    expect(forecast.markets.btts.publishable).toBe(false);
+    expect(forecast.markets.btts.status).toBe("calibration_required");
+    expect(forecast.markets.btts.threshold).toBeNull();
+  });
+
+  it("blocks publication when either team's relevant venue history is insufficient", () => {
+    const sparse: HistoricalModelArtifact = {
+      ...artifact,
+      modelState: {
+        england: {
+          ...artifact.modelState.england,
+          teams: {
+            ...artifact.modelState.england.teams,
+            arsenal: { ...artifact.modelState.england.teams.arsenal, homeGamesEffective: 1 }
+          }
+        }
+      }
+    };
+    const forecast = predictFromHistoricalModel({
+      artifact: sparse, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    expect(forecast.teamHistoryAvailable).toBe(false);
+    expect(forecast.markets.oneXTwo.publishable).toBe(false);
+    expect(forecast.markets.overUnder15.status).toBe("insufficient_history");
+  });
+
+  it("rejects unknown competitions and identical teams", () => {
+    expect(() => predictFromHistoricalModel({
+      artifact, competition: "unknown-league", homeTeam: "A", awayTeam: "B"
+    })).toThrow(RangeError);
+    expect(() => predictFromHistoricalModel({
+      artifact, competition: "england", homeTeam: "Arsenal FC", awayTeam: "Arsenal"
+    })).toThrow(RangeError);
+  });
+});
