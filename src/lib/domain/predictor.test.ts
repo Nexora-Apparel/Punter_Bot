@@ -93,6 +93,29 @@ describe("historical model inference", () => {
     expect(forecast.markets.overUnder15.status).toBe("insufficient_history");
   });
 
+  it("resolves verified SportScore team-name aliases to trained historical identities", () => {
+    const aliasArtifact: HistoricalModelArtifact = {
+      ...artifact,
+      modelState: {
+        england: {
+          ...artifact.modelState.england,
+          teams: {
+            ...artifact.modelState.england.teams,
+            "rangers international": artifact.modelState.england.teams.liverpool,
+            "wikki tourists": artifact.modelState.england.teams.arsenal
+          }
+        }
+      }
+    };
+    const forecast = predictFromHistoricalModel({
+      artifact: aliasArtifact,
+      competition: "england",
+      homeTeam: "Enugu Rangers International",
+      awayTeam: "Wikki Tourist"
+    });
+    expect(forecast.teamHistoryAvailable).toBe(true);
+  });
+
   it("rejects an invalid ensemble weight instead of emitting invalid probabilities", () => {
     const invalid: HistoricalModelArtifact = {
       ...artifact,

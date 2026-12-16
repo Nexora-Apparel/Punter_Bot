@@ -78,7 +78,7 @@ function scoreInt(value) {
 }
 
 function normalizeTeam(value) {
-  return String(value ?? "")
+  const normalized = String(value ?? "")
     .normalize("NFKD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
@@ -87,6 +87,12 @@ function normalizeTeam(value) {
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
+  const aliases = {
+    "enugu rangers international": "rangers international",
+    "enugu rangers": "rangers international",
+    "wikki tourist": "wikki tourists"
+  };
+  return aliases[normalized] ?? normalized;
 }
 
 function compareExpected(expected, actual) {

@@ -662,3 +662,12 @@ Create the minimal application skeleton and test configuration only after select
 - OpenFootball remains the preferred historical source because it is CC0, but current-season updates are generated daily from upstream files that are not themselves guaranteed daily updates. Coverage and result freshness must be measured file-by-file.
 - No provider results have been imported into Neon. No model retraining or production deployment was triggered.
 - Next: inspect the keyless diagnostic workflow output; only then implement a provider adapter for endpoints that pass schema, coverage, accuracy and terms checks. Continue the historical dataset coverage audit and strengthen the model with chronological validation rather than optimizing to a promised accuracy percentage.
+
+
+## 2026-12-16 — NPFL source identity cross-check resolved
+
+- The keyless SportScore daily API returned the full 8-result NPFL matchday sample for 2026-12-13, both 2026-12-14 results, and all seven listed 2026-12-20 fixtures.
+- Against the official NPFL fixtures/results page: all 8/8 13 December results, 2/2 14 December results, and 7/7 20 December fixtures matched after explicit club aliases were applied.
+- Against the OpenFootball CC0 2025-12-28 NPFL sample: all 9/9 scores matched after resolving "Enugu Rangers International" to "Rangers International" and singular "Wikki Tourist" to "Wikki Tourists". No score disagreements remained.
+- Added those two explicit identity aliases to prediction-time team normalization and regression tests. These are verified alias mappings, not fuzzy merges.
+- This validates the keyless source for the sampled NPFL dates. Other competitions still require coverage and historical cross-checks before they are enabled for published predictions or training.

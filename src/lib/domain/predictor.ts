@@ -90,7 +90,13 @@ function normalizeName(value: string): string {
   while (parts.length > 0 && ["fc", "afc", "cf", "sc", "ac", "club"].includes(parts[parts.length - 1])) {
     parts.pop();
   }
-  return parts.join(" ");
+  const key = parts.join(" ");
+  const aliases: Record<string, string> = {
+    "enugu rangers international": "rangers international",
+    "enugu rangers": "rangers international",
+    "wikki tourist": "wikki tourists"
+  };
+  return aliases[key] ?? key;
 }
 
 function normalizeCompetition(value: string): string {
