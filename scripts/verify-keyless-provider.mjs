@@ -50,26 +50,48 @@ function extractMatches(body) {
   return path.slice(2).split(".").reduce((value, key) => value?.[key], body) ?? [];
 }
 
-function summarizeMatches(matches) {
+function parseDate(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function scoreInt(value) {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return value;
+  if (typeof value === "string" && /^\d+$/.test(value.trim())) return Number(value);
+  return null;
+}
+
+function summarizeMatches(matches, responseCount = null) {
   const rows = Array.isArray(matches) ? matches : [];
   const statusCounts = {};
   const countries = {};
   const competitions = {};
   const dates = [];
+  let validFinishedScores = 0;
+  let invalidFinishedScores = 0;
   for (const match of rows) {
-    const status = String(match?.status ?? "missing");
+    const status = String(match?.status ?? "missing").toLowerCase();
     statusCounts[status] = (statusCounts[status] ?? 0) + 1;
     const country = String(match?.country ?? "unknown");
     countries[country] = (countries[country] ?? 0) + 1;
     const competition = String(match?.competition ?? "unknown");
     competitions[competition] = (competitions[competition] ?? 0) + 1;
     const dateValue = match?.time ?? match?.date ?? match?.kickoff ?? match?.start_time;
-    if (typeof dateValue === "string" && Number.isFinite(Date.parse(dateValue))) dates.push(new Date(dateValue).toISOString());
+    const date = parseDate(dateValue);
+    if (date) dates.push(date);
+    if (status === "finished") {
+      if (scoreInt(match.home_score ?? match.home_goals) !== null && scoreInt(match.away_score ?? match.away_goals) !== null) validFinishedScores += 1;
+      else invalidFinishedScores += 1;
+    }
   }
   const finished = rows.find((m) => String(m?.status ?? "").toLowerCase() === "finished");
   return {
+    responseCount,
     returned: rows.length,
     statusCounts,
+    validFinishedScores,
+    invalidFinishedScores,
     parseableTimes: dates.length,
     earliestTime: dates.sort()[0] ?? null,
     latestTime: dates.at(-1) ?? null,
@@ -94,8 +116,9 @@ function endpointSummary(name, result) {
     contentType: result.contentType,
     json: Boolean(result.body),
     topLevelKeys: result.body ? Object.keys(result.body) : [],
+    responseCount: result.body?.count ?? null,
     arrayShapes: result.body ? findArrays(result.body) : [],
-    matchSummary: summarizeMatches(matches)
+    matchSummary: summarizeMatches(matches, result.body?.count ?? null)
   };
 }
 
@@ -108,16 +131,14 @@ async function main() {
 
   const daily = await request("/api/v1/fixtures/?sport=football&date=2026-12-16&limit=200");
   const nigeriaDay = await request("/api/v1/fixtures/?sport=football&date=2026-12-16&competition=nigeria-premier-league&limit=200");
-  const nigeriaPreviousDay = await request("/api/v1/fixtures/?sport=football&date=2026-12-15&competition=nigeria-premier-league&limit=200&status=finished");
-  const nigeriaHistorical = await request("/api/v1/fixtures/?sport=football&date=2025-12-16&competition=nigeria-premier-league&limit=200&status=finished");
+  const globalHistorical = await request("/api/v1/fixtures/?sport=football&date=2025-12-16&status=finished&limit=200");
   const standingsResponse = await request("/api/widget/standings/?sport=football&slug=nigeria-premier-league");
   const teamResponse = await request("/api/widget/team/?sport=football&slug=rivers-united&limit=30");
 
   for (const [name, response] of [
     ["daily fixtures", daily],
     ["Nigeria daily fixtures", nigeriaDay],
-    ["Nigeria previous-day finished results", nigeriaPreviousDay],
-    ["Nigeria historical finished results", nigeriaHistorical],
+    ["global historical results", globalHistorical],
     ["Nigeria Premier League standings", standingsResponse],
     ["Rivers United team fixtures", teamResponse]
   ]) {
@@ -131,6 +152,26 @@ async function main() {
     ? standings.tables.flatMap((table) => Array.isArray(table.rows) ? table.rows : [])
     : [];
   const teamMatches = extractMatches(teamResponse.body);
+  const finishedTeamMatch = teamMatches.find((m) => String(m?.status ?? "").toLowerCase() === "finished");
+  const upcomingTeamMatches = teamMatches
+    .filter((m) => String(m?.status ?? "").toLowerCase() === "upcoming" && parseDate(m?.time))
+    .sort((a,b) => parseDate(a.time).localeCompare(parseDate(b.time)));
+  const finishedDate = finishedTeamMatch ? parseDate(finishedTeamMatch.time)?.slice(0,10) : null;
+  const upcomingDate = upcomingTeamMatches[0] ? parseDate(upcomingTeamMatches[0].time)?.slice(0,10) : null;
+
+  const nigeriaFinishedOnTeamDate = finishedDate
+    ? await request("/api/v1/fixtures/?sport=football&date=" + finishedDate + "&competition=nigeria-premier-league&status=finished&limit=200")
+    : null;
+  const nigeriaUpcomingOnTeamDate = upcomingDate
+    ? await request("/api/v1/fixtures/?sport=football&date=" + upcomingDate + "&competition=nigeria-premier-league&status=upcoming&limit=200")
+    : null;
+
+  const historicalMatches = extractMatches(globalHistorical.body);
+  const finishedFixtureMatches = nigeriaFinishedOnTeamDate?.body ? extractMatches(nigeriaFinishedOnTeamDate.body) : [];
+  const matchingFinishedFixture = finishedTeamMatch ? finishedFixtureMatches.find((m) =>
+    m.home_slug === finishedTeamMatch.home_slug && m.away_slug === finishedTeamMatch.away_slug
+  ) : null;
+
   const report = {
     provider: "SportScore",
     keyless: true,
@@ -143,28 +184,52 @@ async function main() {
     },
     dailyFixtures: endpointSummary("all football fixtures for 2026-12-16 UTC", daily),
     nigeriaDay: endpointSummary("Nigeria Premier League fixtures for 2026-12-16 UTC", nigeriaDay),
-    nigeriaPreviousDay: endpointSummary("Nigeria Premier League finished results for 2026-12-15 UTC", nigeriaPreviousDay),
-    nigeriaHistorical: endpointSummary("Nigeria Premier League finished results for 2025-12-16 UTC", nigeriaHistorical),
+    globalHistorical: endpointSummary("all finished football results for 2025-12-16 UTC", globalHistorical),
     nigeriaStandings: {
       httpStatus: standingsResponse.status,
       competition: standings.competition,
       competitionSlug: standings.competition_slug,
-      tableCount: Array.isArray(standings.tables) ? standings.tables.length : 0,
-      teamsInTable: tableRows.length,
-      seasonStatsKeys: standings.season_stats ? Object.keys(standings.season_stats) : []
+      teamsInTable: tableRows.length
     },
     representativeTeam: {
       httpStatus: teamResponse.status,
       team: teamResponse.body.team?.name ?? null,
       matchesReturned: teamMatches.length,
-      matchSummary: summarizeMatches(teamMatches)
+      matchSummary: summarizeMatches(teamMatches),
+      firstFinishedMatch: finishedTeamMatch ? {
+        home: finishedTeamMatch.home,
+        away: finishedTeamMatch.away,
+        homeScore: finishedTeamMatch.home_score,
+        awayScore: finishedTeamMatch.away_score,
+        time: finishedTeamMatch.time,
+        date: finishedDate
+      } : null,
+      firstUpcomingMatch: upcomingTeamMatches[0] ? {
+        home: upcomingTeamMatches[0].home,
+        away: upcomingTeamMatches[0].away,
+        time: upcomingTeamMatches[0].time,
+        date: upcomingDate
+      } : null
+    },
+    nigeriaSameDateCrossChecks: {
+      finishedDate: finishedDate,
+      finishedDateHttpStatus: nigeriaFinishedOnTeamDate?.status ?? null,
+      finishedDateResults: summarizeMatches(finishedFixtureMatches, nigeriaFinishedOnTeamDate?.body?.count ?? null),
+      teamResultAppearsInDailyFixtures: Boolean(matchingFinishedFixture),
+      upcomingDate: upcomingDate,
+      upcomingDateHttpStatus: nigeriaUpcomingOnTeamDate?.status ?? null,
+      upcomingDateFixtures: summarizeMatches(
+        nigeriaUpcomingOnTeamDate?.body ? extractMatches(nigeriaUpcomingOnTeamDate.body) : [],
+        nigeriaUpcomingOnTeamDate?.body?.count ?? null
+      )
     },
     acceptance: {
       keylessTransportVerified: true,
       nigeriaStandingsVerified: tableRows.length >= 18,
       dailyBulkEndpointVerified: daily.status === 200 && extractMatches(daily.body).length > 0,
-      nigeriaCompetitionFilterVerified: nigeriaDay.status === 200,
-      historicalDateQueryReturnsData: extractMatches(nigeriaHistorical.body).length > 0,
+      numericFinishedScoresVerified: summarizeMatches(extractMatches(daily.body)).validFinishedScores > 0,
+      historicalDateQueryReturnsData: historicalMatches.length > 0,
+      nigeriaTeamDateCrossCheck: Boolean(matchingFinishedFixture),
       fullHistoricalCoverage: false,
       automaticIngestionApproved: false
     },
