@@ -14,7 +14,7 @@ permissions:
 jobs:
   download-and-measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout PUNTER AI
         uses: actions/checkout@v4
@@ -65,7 +65,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Parquet reader
-        run: python -m pip install --disable-pip-version-check pandas pyarrow
+        run: python -m pip install --disable-pip-version-check pandas pyarrow numba
       - name: Audit and normalize large Parquet archive
         run: python scripts/measure-schochastics-parquet.py datasets/schochastics/data/results/games.parquet coverage
       - name: Setup Node.js
@@ -74,7 +74,9 @@ jobs:
           node-version: 22
       - name: Downloaded archive coverage audit
         run: node scripts/measure-openfootball.mjs datasets coverage
-      - name: Upload normalized historical results and coverage
+      - name: Train and chronologically backtest initial Poisson model
+        run: python scripts/train-historical-baseline.py coverage/schochastics-results.jsonl.gz coverage/initial-model.json
+      - name: Upload normalized historical results, model seed and coverage
         uses: actions/upload-artifact@v4
         with:
           name: punter-openfootball-historical-bootstrap
