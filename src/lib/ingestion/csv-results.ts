@@ -134,7 +134,7 @@ export function parseHistoricalResultsCsv(input: string, options: HistoricalCsvO
   const seasonIndex = index(["season", "seasonname"]);
 
   const issues: HistoricalCsvIssue[] = [];
-  const required = [
+  const required: Array<[string, number]> = [
     ["date", dateIndex], ["home team", homeIndex], ["away team", awayIndex],
     ["home goals", homeGoalsIndex], ["away goals", awayGoalsIndex]
   ];
@@ -158,6 +158,12 @@ export function parseHistoricalResultsCsv(input: string, options: HistoricalCsvO
     const rowNumber = rowIndex + 1;
     const homeTeam = cells[homeIndex]?.trim() ?? "";
     const awayTeam = cells[awayIndex]?.trim() ?? "";
+    const competitionName = (competitionIndex >= 0 ? cells[competitionIndex] : options.competitionName)?.trim() ?? "";
+    const season = (seasonIndex >= 0 ? cells[seasonIndex] : options.season)?.trim() ?? "";
+    if (!competitionName || !season) {
+      issues.push({ row: rowNumber, code: "MISSING_COLUMN", message: "Competition and season are required in options or CSV columns." });
+      continue;
+    }
     if (!homeTeam || !awayTeam) {
       issues.push({ row: rowNumber, code: "MISSING_TEAM", message: "Home and away team names are required." });
       continue;
@@ -193,10 +199,10 @@ export function parseHistoricalResultsCsv(input: string, options: HistoricalCsvO
 
     fixtures.push({
       externalId,
-      competitionExternalId: stableId([options.sourceCode, options.competitionName]),
-      competitionName: options.competitionName,
+      competitionExternalId: stableId([options.sourceCode, competitionName]),
+      competitionName,
       countryCode: options.countryCode,
-      season: options.season,
+      season,
       homeTeamExternalId: stableId([options.sourceCode, homeTeam]),
       homeTeamName: homeTeam,
       awayTeamExternalId: stableId([options.sourceCode, awayTeam]),
