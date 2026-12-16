@@ -11,8 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout
+      - name: Checkout reviewed provider verifier
         uses: actions/checkout@v4
+        with:
+          ref: foundation/application-skeleton
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
