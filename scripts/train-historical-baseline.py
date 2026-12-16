@@ -128,6 +128,8 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
 
             expected_home = league_home * home_attack * away_defence
             expected_away = league_away * away_attack * home_defence
+            elo_expected = 1.0 / (1.0 + 10.0 ** (-((team_elo[home_id] + ELO_HOME_ADVANTAGE) - team_elo[away_id]) / 400.0))
+            elo_expectations[row] = elo_expected
 
             if date >= EVALUATION_START and competition_stats[competition, 2] >= 30.0:
                 poisson_probabilities(expected_home, home_pmf)
@@ -192,9 +194,9 @@ def run_prequential_backtest(competition_ids, dates, home_ids, away_ids, home_go
                     metric[4] += max(probability, 1.0 - probability)
                     metric[5] += target
                     probability_bin = min(BIN_COUNT - 1, int(probability * BIN_COUNT))
-                    calibration[market + 1, probability_bin, 0] += probability
-                    calibration[market + 1, probability_bin, 1] += target
-                    calibration[market + 1, probability_bin, 2] += 1.0
+                    calibration[market + 3, probability_bin, 0] += probability
+                    calibration[market + 3, probability_bin, 1] += target
+                    calibration[market + 3, probability_bin, 2] += 1.0
 
         # Settle and update only after all forecasts for the date have been made.
         for row in range(index, end):
