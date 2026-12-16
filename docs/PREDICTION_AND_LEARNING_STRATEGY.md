@@ -163,3 +163,15 @@ PUNTER AI is ready for a controlled private launch only when:
 - tests/build/CI pass and secrets are configured securely.
 
 No public or live release should be described as "80% accurate" without sufficient independent prospective evidence.
+
+
+## 8. Neutrality, venue effects and daily publication policy
+
+- No team, country, league, badge, reputation, bookmaker price, or home/away label receives a manual preference or popularity bonus.
+- Elo starts from neutral 1500 ratings and uses a zero fixed home-advantage adjustment. Its default prediction and update functions must not assume a home edge.
+- Initial Poisson priors are symmetric (1.30 goals for either venue). Venue-specific scoring rates may diverge only when supported by historical observations, with shrinkage and validation. This is an empirical venue effect, not a home-team preference. The same rule applies to away teams.
+- Prediction decisions are made from probabilities and data-quality gates, not from team names or reputation. Store all three 1X2 probabilities and both sides of each total-goals/BTTS market.
+- Daily slate timezone is Africa/Lagos. Include only fixtures whose local kickoff date equals the current local date and whose kickoff is still in the future. Never fill a short slate with tomorrow's or later fixtures.
+- Target 21 eligible fixtures and hard maximum 25. If fewer than 21 genuine eligible fixtures exist, show the actual smaller count and explicitly report the shortfall; never fabricate matches or duplicate fixtures to reach the target.
+- When more than 25 fixtures are available, select a balanced spread across competitions, then kickoff order within each competition. Selection must not depend on whether the home or away side is favoured by the model.
+- The 21–25 target is a fixture-count target, not a guarantee that every fixture will have a publishable pick in every market. Each market remains subject to independent validation and confidence gates.
