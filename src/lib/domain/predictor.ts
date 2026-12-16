@@ -29,6 +29,9 @@ export type HistoricalModelArtifact = {
     eloHomeAdvantage?: number;
   };
   modelState: Record<string, CompetitionStrength>;
+  validationSummary?: Record<string, unknown>;
+  holdoutSummary?: Record<string, unknown>;
+  sourceMerge?: Record<string, unknown>;
 };
 
 export type ForecastStatus = "qualified" | "watchlist" | "insufficient_history" | "calibration_required";
