@@ -45,6 +45,24 @@ describe("historical model inference", () => {
     expect(forecast.markets.overUnder35.probabilities.over + forecast.markets.overUnder35.probabilities.under).toBeCloseTo(1, 12);
   });
 
+  it("uses a rho value carried by a trained artifact while preserving unaffected goal totals", () => {
+    const baseline = predictFromHistoricalModel({
+      artifact, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    const calibrated: HistoricalModelArtifact = {
+      ...artifact,
+      summary: { ...artifact.summary, dixonColesRho: -0.03314397 }
+    };
+    const adjusted = predictFromHistoricalModel({
+      artifact: calibrated, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    expect(adjusted.poissonOneXTwo.draw).not.toBeCloseTo(baseline.poissonOneXTwo.draw, 10);
+    expect(adjusted.markets.btts.probabilities.yes).not.toBeCloseTo(baseline.markets.btts.probabilities.yes, 10);
+    expect(adjusted.markets.overUnder25.probabilities.over).toBeCloseTo(baseline.markets.overUnder25.probabilities.over, 10);
+    expect(adjusted.markets.overUnder35.probabilities.over).toBeCloseTo(baseline.markets.overUnder35.probabilities.over, 10);
+    expect(adjusted.markets.btts.publishable).toBe(false);
+  });
+
   it("keeps BTTS visible but blocks it from confident publication pending calibration", () => {
     const forecast = predictFromHistoricalModel({
       artifact, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
