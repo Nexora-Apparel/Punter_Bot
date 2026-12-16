@@ -94,8 +94,8 @@ async function main() {
   const spec = await request("/developers/openapi.yaml");
   const specPaths = spec.text.split("\n")
     .map((line) => line.trim())
-    .filter((line) => /^\/api\/[^:]+:\s*$/.test(line))
-    .map((line) => line.replace(/:$/, ""));
+    .filter((line) => /^["']?\/api\/[^:]+["']?:\s*$/.test(line))
+    .map((line) => line.replace(/:$/, "").replace(/^["']|["']$/g, ""));
   const matchesResponse = await request("/api/widget/matches/?sport=football&limit=50");
   const standingsResponse = await request("/api/widget/standings/?sport=football&slug=nigeria-premier-league");
   const teamResponse = await request("/api/widget/team/?sport=football&slug=rivers-united&limit=30");
@@ -148,11 +148,6 @@ async function main() {
     };
   });
 
-  const allTeamMatches = [];
-  for (const result of teamResults) {
-    if (!result.ok) continue;
-    // Results are intentionally not retained; this diagnostic only emits aggregate counts.
-  }
   const globalMatches = Array.isArray(matchesResponse.body.matches) ? matchesResponse.body.matches : [];
   const nigeriaGlobal = globalMatches.filter((m) =>
     String(m.country ?? "").toLowerCase() === "nigeria" ||
