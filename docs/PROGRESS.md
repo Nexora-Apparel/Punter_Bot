@@ -609,3 +609,12 @@ Create the minimal application skeleton and test configuration only after select
 - This is a small research improvement, not an 80% accuracy breakthrough. 1X2 figures are Poisson-only, not the production Elo ensemble. BTTS remains gated.
 - Full methodology and metrics: [Dixon-Coles rho experiment](DIXON_COLES_RHO_EXPERIMENT.md).
 - Do not enable or hard-code rho yet. The next version must carry rho in the trained artifact, apply it consistently in backtest and inference, evaluate the full Elo ensemble, and reserve a newer forward window because 2024–2025 has now been examined for this experiment.
+
+
+### Rho artifact compatibility wiring
+
+- Extended the historical model artifact summary contract with optional `dixonColesRho`.
+- Inference now reads rho from the artifact and defaults older artifacts to rho=0, preserving backward compatibility and the currently seeded model's behavior.
+- Added a regression test confirming that a supplied rho changes low-score-derived 1X2/BTTS probabilities while leaving Over 2.5 and Over 3.5 unchanged; BTTS remains non-publishable.
+- This does not activate rho in the current seeded artifact. A retrained artifact must explicitly carry the fitted parameter, and the trainer/backtest must use the same value before a new model version can be promoted.
+- CI has been triggered for these code changes and must pass before verification is complete.
