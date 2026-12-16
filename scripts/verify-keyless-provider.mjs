@@ -1,19 +1,34 @@
 const BASE = "https://sportscore.com";
 const TIMEOUT_MS = 15_000;
 const SOURCE = "punter-ai";
+let lastRequestAt = 0;
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 async function request(path) {
+  const pacingDelay = Math.max(0, 12_000 - (Date.now() - lastRequestAt));
+  if (pacingDelay > 0) await sleep(pacingDelay);
   const url = new URL(path, BASE);
   url.searchParams.set("src", SOURCE);
-  const response = await fetch(url, {
-    headers: { accept: "application/json, text/plain, */*" },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    cache: "no-store"
-  });
-  const text = await response.text();
-  let body = null;
-  try { body = JSON.parse(text); } catch { /* YAML or HTML */ }
-  return { status: response.status, contentType: response.headers.get("content-type") ?? "", body, text };
+  let attempt = 0;
+  while (true) {
+    const response = await fetch(url, {
+      headers: { accept: "application/json, text/plain, */*" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: "no-store"
+    });
+    lastRequestAt = Date.now();
+    if (response.status === 429 && attempt < 3) {
+      const retryAfter = Number(response.headers.get("retry-after"));
+      const delay = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(60_000, retryAfter * 1000) : 15_000 * (attempt + 1);
+      await sleep(delay);
+      attempt += 1;
+      continue;
+    }
+    const text = await response.text();
+    let body = null;
+    try { body = JSON.parse(text); } catch { /* YAML or HTML */ }
+    return { status: response.status, contentType: response.headers.get("content-type") ?? "", body, text };
+  }
 }
 
 function normalizedPathLine(line) {
