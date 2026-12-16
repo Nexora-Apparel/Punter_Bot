@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
 import {
   competitions, competitionAliases, fixtureSourceLinks, fixtures, ingestionRuns,
-  matchResults, resultConflicts, sourceRecords, sources, teamAliases, teams
+  matchResults, predictionOutcomes, predictions as predictionRows, resultConflicts, sourceRecords, sources, teamAliases, teams
 } from "@/lib/db/schema";
 import { mapSportScoreResult } from "@/lib/providers/sportScore/mapper";
 import type { ProviderFixture, ProviderPage } from "@/lib/providers/contracts";
@@ -57,6 +57,7 @@ export type SportScoreIngestionSummary = {
   accepted: number;
   rejected: number;
   resultsInserted: number;
+  settledPredictions: number;
   resultConflicts: number;
   complete: boolean;
   warnings: string[];
@@ -74,6 +75,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
   let accepted = 0;
   let rejected = 0;
   let resultsInserted = 0;
+  let settledPredictions = 0;
   let conflicts = 0;
   const issues: string[] = [];
 
@@ -220,6 +222,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
               fixtureId: matchResults.fixtureId, homeGoals: matchResults.homeGoals,
               awayGoals: matchResults.awayGoals, sourceRecordId: matchResults.sourceRecordId
             }).from(matchResults).where(eq(matchResults.fixtureId, fixtureId)).limit(1);
+            let resultIsConsistent = false;
             if (!existingResult) {
               await tx.insert(matchResults).values({
                 fixtureId, homeGoals: result.homeGoals, awayGoals: result.awayGoals,
@@ -227,7 +230,10 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                 sourceRecordId: sourceRecord.id
               });
               resultsInserted += 1;
-            } else if (existingResult.homeGoals !== result.homeGoals || existingResult.awayGoals !== result.awayGoals) {
+              resultIsConsistent = true;
+            } else if (existingResult.homeGoals === result.homeGoals && existingResult.awayGoals === result.awayGoals) {
+              resultIsConsistent = true;
+            } else {
               const [conflict] = await tx.insert(resultConflicts).values({
                 fixtureId,
                 existingSourceRecordId: existingResult.sourceRecordId,
@@ -238,6 +244,41 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
                 candidateAwayGoals: result.awayGoals
               }).onConflictDoNothing().returning({ id: resultConflicts.id });
               if (conflict) conflicts += 1;
+            }
+
+            if (resultIsConsistent) {
+              const pending = await tx.select({
+                predictionId: predictionRows.id,
+                market: predictionRows.market,
+                inputSnapshot: predictionRows.inputSnapshot
+              }).from(predictionRows).innerJoin(
+                predictionOutcomes, eq(predictionRows.id, predictionOutcomes.predictionId)
+              ).where(and(
+                eq(predictionRows.fixtureId, fixtureId),
+                eq(predictionOutcomes.settlementStatus, "pending")
+              ));
+              for (const prediction of pending) {
+                const snapshot = prediction.inputSnapshot as Record<string, unknown> | null;
+                const selection = typeof snapshot?.selection === "string" ? snapshot.selection : "";
+                let outcome: string | null = null;
+                const totalGoals = result.homeGoals + result.awayGoals;
+                if (prediction.market === "1x2") {
+                  outcome = result.homeGoals > result.awayGoals ? "home" : result.homeGoals < result.awayGoals ? "away" : "draw";
+                } else if (prediction.market === "btts") {
+                  outcome = result.homeGoals > 0 && result.awayGoals > 0 ? "yes" : "no";
+                } else if (prediction.market.startsWith("over_under_")) {
+                  const line = Number(prediction.market.slice("over_under_".length)) / 10;
+                  if (Number.isFinite(line)) outcome = totalGoals > line ? "over" : "under";
+                }
+                if (!outcome || !selection) continue;
+                await tx.update(predictionOutcomes).set({
+                  settlementStatus: "settled",
+                  outcome,
+                  settledAt: new Date(),
+                  settlementSourceRecordId: sourceRecord.id
+                }).where(eq(predictionOutcomes.predictionId, prediction.predictionId));
+                settledPredictions += 1;
+              }
             }
           }
           accepted += 1;
@@ -255,12 +296,12 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
       finishedAt: new Date(),
       recordsAccepted: accepted,
       recordsRejected: rejected,
-      errorSummary: JSON.stringify({ warnings, issues: issues.slice(0, 25), resultConflicts: conflicts })
+      errorSummary: JSON.stringify({ warnings, issues: issues.slice(0, 25), resultConflicts: conflicts, settledPredictions })
     }).where(eq(ingestionRuns.id, run.id));
 
     return {
       runId: run.id, fetched: page.records.length, accepted, rejected, resultsInserted,
-      resultConflicts: conflicts, complete, warnings, issues: issues.slice(0, 25)
+      settledPredictions, resultConflicts: conflicts, complete, warnings, issues: issues.slice(0, 25)
     };
   } catch (error) {
     await db.update(ingestionRuns).set({
