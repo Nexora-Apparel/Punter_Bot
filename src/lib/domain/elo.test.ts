@@ -14,6 +14,15 @@ describe("Elo model", () => {
     expect(p.homeWin).toBeCloseTo(p.awayWin, 12);
     const after = updateEloAfterResult({ home: 1500, away: 1500 }, "home");
     expect(after.home).toBeGreaterThan(after.away);
+    expect(after.home).toBeCloseTo(1510, 12);
+    expect(after.away).toBeCloseTo(1490, 12);
+  });
+
+  it("does not bake a home-side advantage into a settled-result rating update", () => {
+    const homeWin = updateEloAfterResult({ home: 1500, away: 1500 }, "home");
+    const awayWin = updateEloAfterResult({ home: 1500, away: 1500 }, "away");
+    expect(homeWin.home - 1500).toBeCloseTo(1500 - awayWin.home, 12);
+    expect(1500 - homeWin.away).toBeCloseTo(awayWin.away - 1500, 12);
   });
 
   it("updates ratings only from the supplied settled result", () => {
