@@ -122,7 +122,7 @@ for (const file of files) {
   const bounds = parseDateBounds(dateRange, filenameSeason || header);
   const fallbackYear = bounds?.fixedYear ?? bounds?.startYear ?? Number((dateRange.match(/\b(?:19|20)\d{2}\b/) ?? [])[0] ?? filenameSeason.match(/\d{4}/)?.[0]);
   let currentDate = null, previousOrdinal = null;
-  let rows = 0, scored = 0, annotated = 0, badDate = 0;
+  let rows = 0, scored = 0, annotated = 0, badDate = 0, dateUnavailable = 0;
   let earliestDate = null, latestDate = null;
 
   for (const line of lines) {
@@ -140,7 +140,7 @@ for (const file of files) {
     const match = line.match(/^\s*(?:\d{1,2}:\d{2}\s+)?(.+?)\s+v\s+(.+?)\s+(\d+)\s*-\s*(\d+)(?:\s+\(\d+\s*-\s*\d+\))?(?:\s+\[(.+?)\])?\s*$/i);
     if (!match) continue;
     rows++;
-    if (!currentDate) { badDate++; continue; }
+    if (!currentDate) { dateUnavailable++; continue; }
 
     const item = {
       source: meta.repo, licence: meta.licence, sourceFile: relative,
@@ -162,7 +162,7 @@ for (const file of files) {
     source: meta.repo, licence: meta.licence, file: relative, competition,
     season: filenameSeason || String(fallbackYear),
     rowsRead: rows, acceptedRegulationResults: scored,
-    annotatedExcluded: annotated, dateParseErrors: badDate,
+    annotatedExcluded: annotated, dateParseErrors: badDate, dateUnavailableRows: dateUnavailable,
     earliestDate, latestDate
   });
 }
@@ -188,7 +188,7 @@ const summary = {
   uniqueExactIdentityResults: seen.size,
   scoreConflicts: conflicts.length,
   annotatedRowsExcluded: coverage.reduce((total, item) => total + item.annotatedExcluded, 0),
-  dateParseErrors: coverage.reduce((total, item) => total + item.dateParseErrors, 0),
+  dateParseErrors: coverage.reduce((total, item) => total + item.dateParseErrors, 0),\n  dateUnavailableRows: coverage.reduce((total, item) => total + item.dateUnavailableRows, 0),
   competitions: [...new Set(coverage.filter((item) => item.acceptedRegulationResults > 0).map((item) => item.competition))].sort(),
   seasons: [...new Set(coverage.filter((item) => item.acceptedRegulationResults > 0).map((item) => item.season))].sort()
 };
