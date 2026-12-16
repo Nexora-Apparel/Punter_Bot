@@ -62,6 +62,55 @@ function scoreInt(value) {
   return null;
 }
 
+function normalizeTeam(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\b(sports club|football club|fc|sc|3sc)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function compareExpected(expected, actual) {
+  const byKey = new Map(actual.map((match) => [
+    normalizeTeam(match.home) + "|" + normalizeTeam(match.away),
+    match
+  ]));
+  const matched = [];
+  const missing = [];
+  const scoreMismatches = [];
+  for (const expectedMatch of expected) {
+    const key = normalizeTeam(expectedMatch.home) + "|" + normalizeTeam(expectedMatch.away);
+    const match = byKey.get(key);
+    if (!match) {
+      missing.push(expectedMatch.home + " vs " + expectedMatch.away);
+      continue;
+    }
+    const homeGoals = scoreInt(match.home_score ?? match.home_goals);
+    const awayGoals = scoreInt(match.away_score ?? match.away_goals);
+    matched.push(expectedMatch.home + " vs " + expectedMatch.away);
+    if (homeGoals !== expectedMatch.homeGoals || awayGoals !== expectedMatch.awayGoals) {
+      scoreMismatches.push({
+        match: expectedMatch.home + " vs " + expectedMatch.away,
+        expected: [expectedMatch.homeGoals, expectedMatch.awayGoals],
+        actual: [homeGoals, awayGoals]
+      });
+    }
+  }
+  return {
+    expectedCount: expected.length,
+    actualCount: actual.length,
+    matchedCount: matched.length,
+    scoreMatches: matched.length - scoreMismatches.length,
+    missing,
+    scoreMismatches,
+    unexpectedCount: Math.max(0, actual.length - matched.length)
+  };
+}
+
 function summarizeMatches(matches, responseCount = null) {
   const rows = Array.isArray(matches) ? matches : [];
   const statusCounts = {};
@@ -103,6 +152,7 @@ function summarizeMatches(matches, responseCount = null) {
       awayScore: finished.away_score ?? finished.away_goals ?? null,
       homeScoreType: typeof (finished.home_score ?? finished.home_goals),
       awayScoreType: typeof (finished.away_score ?? finished.away_goals),
+      rawTime: finished.time ?? null,
       statusText: finished.status_text ?? null
     } : null
   };
@@ -132,6 +182,10 @@ async function main() {
   const daily = await request("/api/v1/fixtures/?sport=football&date=2026-12-16&limit=200");
   const nigeriaDay = await request("/api/v1/fixtures/?sport=football&date=2026-12-16&competition=nigeria-premier-league&limit=200");
   const globalHistorical = await request("/api/v1/fixtures/?sport=football&date=2025-12-16&status=finished&limit=200");
+  const nigeriaDec13 = await request("/api/v1/fixtures/?sport=football&date=2026-12-13&competition=nigeria-premier-league&status=finished&limit=200");
+  const nigeriaDec14 = await request("/api/v1/fixtures/?sport=football&date=2026-12-14&competition=nigeria-premier-league&status=finished&limit=200");
+  const nigeriaDec20 = await request("/api/v1/fixtures/?sport=football&date=2026-12-20&competition=nigeria-premier-league&status=upcoming&limit=200");
+  const nigeriaHistorical2025 = await request("/api/v1/fixtures/?sport=football&date=2025-12-28&competition=nigeria-premier-league&status=finished&limit=200");
   const standingsResponse = await request("/api/widget/standings/?sport=football&slug=nigeria-premier-league");
   const teamResponse = await request("/api/widget/team/?sport=football&slug=rivers-united&limit=30");
 
@@ -139,6 +193,10 @@ async function main() {
     ["daily fixtures", daily],
     ["Nigeria daily fixtures", nigeriaDay],
     ["global historical results", globalHistorical],
+    ["Nigeria December 13 results", nigeriaDec13],
+    ["Nigeria December 14 results", nigeriaDec14],
+    ["Nigeria December 20 fixtures", nigeriaDec20],
+    ["Nigeria historical results", nigeriaHistorical2025],
     ["Nigeria Premier League standings", standingsResponse],
     ["Rivers United team fixtures", teamResponse]
   ]) {
@@ -146,6 +204,41 @@ async function main() {
       throw new Error(name + " endpoint did not return valid JSON (HTTP " + response.status + ").");
     }
   }
+
+  const expectedDec13 = [
+    {home:"Doma United FC",away:"Kwara United FC",homeGoals:1,awayGoals:1},
+    {home:"Katsina United FC",away:"Abia Warriors FC",homeGoals:2,awayGoals:0},
+    {home:"Warri Wolves",away:"Ikorodu City FC",homeGoals:4,awayGoals:2},
+    {home:"Enyimba FC",away:"Rangers International FC",homeGoals:0,awayGoals:2},
+    {home:"Kano Pillars FC",away:"Bendel Insurance FC",homeGoals:0,awayGoals:0},
+    {home:"Kun Khalifat FC",away:"Sporting Lagos FC",homeGoals:3,awayGoals:2},
+    {home:"Plateau United FC",away:"Barau FC",homeGoals:1,awayGoals:2},
+    {home:"Nasarawa United FC",away:"Ranchers Bees",homeGoals:5,awayGoals:1}
+  ];
+  const expectedDec14 = [
+    {home:"Inter Lagos",away:"Rivers United FC",homeGoals:2,awayGoals:3},
+    {home:"Shooting Stars Sports Club (3SC)",away:"Niger Tornadoes FC",homeGoals:1,awayGoals:0}
+  ];
+  const expectedDec20 = [
+    {home:"Barau FC",away:"Katsina United FC"},
+    {home:"Kwara United FC",away:"Inter Lagos"},
+    {home:"Bendel Insurance FC",away:"Plateau United FC"},
+    {home:"Abia Warriors FC",away:"Warri Wolves"},
+    {home:"Niger Tornadoes FC",away:"Doma United FC"},
+    {home:"Rivers United FC",away:"Enyimba FC"},
+    {home:"Sporting Lagos FC",away:"Shooting Stars Sports Club (3SC)"}
+  ];
+  const expectedHistorical2025 = [
+    {home:"Bayelsa United FC",away:"El-Kanemi Warriors FC",homeGoals:0,awayGoals:1},
+    {home:"Enyimba FC",away:"Shooting Stars SC",homeGoals:3,awayGoals:0},
+    {home:"Ikorodu City FC",away:"Remo Stars FC",homeGoals:1,awayGoals:0},
+    {home:"Kano Pillars FC",away:"Nasarawa United FC",homeGoals:3,awayGoals:0},
+    {home:"Kun Khalifat FC",away:"Katsina United FC",homeGoals:0,awayGoals:1},
+    {home:"Niger Tornadoes FC",away:"Barau FC",homeGoals:2,awayGoals:0},
+    {home:"Plateau United FC",away:"Abia Warriors FC",homeGoals:0,awayGoals:1},
+    {home:"Rivers United FC",away:"Rangers International FC",homeGoals:1,awayGoals:0},
+    {home:"Warri Wolves FC",away:"Wikki Tourists FC",homeGoals:2,awayGoals:2}
+  ];
 
   const standings = standingsResponse.body;
   const tableRows = Array.isArray(standings.tables)
@@ -158,19 +251,6 @@ async function main() {
     .sort((a,b) => parseDate(a.time).localeCompare(parseDate(b.time)));
   const finishedDate = finishedTeamMatch ? parseDate(finishedTeamMatch.time)?.slice(0,10) : null;
   const upcomingDate = upcomingTeamMatches[0] ? parseDate(upcomingTeamMatches[0].time)?.slice(0,10) : null;
-
-  const nigeriaFinishedOnTeamDate = finishedDate
-    ? await request("/api/v1/fixtures/?sport=football&date=" + finishedDate + "&competition=nigeria-premier-league&status=finished&limit=200")
-    : null;
-  const nigeriaUpcomingOnTeamDate = upcomingDate
-    ? await request("/api/v1/fixtures/?sport=football&date=" + upcomingDate + "&competition=nigeria-premier-league&status=upcoming&limit=200")
-    : null;
-
-  const historicalMatches = extractMatches(globalHistorical.body);
-  const finishedFixtureMatches = nigeriaFinishedOnTeamDate?.body ? extractMatches(nigeriaFinishedOnTeamDate.body) : [];
-  const matchingFinishedFixture = finishedTeamMatch ? finishedFixtureMatches.find((m) =>
-    m.home_slug === finishedTeamMatch.home_slug && m.away_slug === finishedTeamMatch.away_slug
-  ) : null;
 
   const report = {
     provider: "SportScore",
@@ -185,6 +265,16 @@ async function main() {
     dailyFixtures: endpointSummary("all football fixtures for 2026-12-16 UTC", daily),
     nigeriaDay: endpointSummary("Nigeria Premier League fixtures for 2026-12-16 UTC", nigeriaDay),
     globalHistorical: endpointSummary("all finished football results for 2025-12-16 UTC", globalHistorical),
+    nigeriaDec13: endpointSummary("official NPFL matchday 17 results for 2026-12-13", nigeriaDec13),
+    nigeriaDec14: endpointSummary("official NPFL matchday 17 results for 2026-12-14", nigeriaDec14),
+    nigeriaDec20: endpointSummary("official NPFL matchday 18 fixtures for 2026-12-20", nigeriaDec20),
+    nigeriaHistorical2025: endpointSummary("NPFL historical results for 2025-12-28", nigeriaHistorical2025),
+    independentCrossChecks: {
+      officialNpFlResultsDec13: compareExpected(expectedDec13, extractMatches(nigeriaDec13.body)),
+      officialNpFlResultsDec14: compareExpected(expectedDec14, extractMatches(nigeriaDec14.body)),
+      officialNpFlFixturesDec20: compareExpected(expectedDec20, extractMatches(nigeriaDec20.body)),
+      openFootballCc0ResultsDec28_2025: compareExpected(expectedHistorical2025, extractMatches(nigeriaHistorical2025.body))
+    },
     nigeriaStandings: {
       httpStatus: standingsResponse.status,
       competition: standings.competition,
@@ -211,25 +301,18 @@ async function main() {
         date: upcomingDate
       } : null
     },
-    nigeriaSameDateCrossChecks: {
-      finishedDate: finishedDate,
-      finishedDateHttpStatus: nigeriaFinishedOnTeamDate?.status ?? null,
-      finishedDateResults: summarizeMatches(finishedFixtureMatches, nigeriaFinishedOnTeamDate?.body?.count ?? null),
-      teamResultAppearsInDailyFixtures: Boolean(matchingFinishedFixture),
-      upcomingDate: upcomingDate,
-      upcomingDateHttpStatus: nigeriaUpcomingOnTeamDate?.status ?? null,
-      upcomingDateFixtures: summarizeMatches(
-        nigeriaUpcomingOnTeamDate?.body ? extractMatches(nigeriaUpcomingOnTeamDate.body) : [],
-        nigeriaUpcomingOnTeamDate?.body?.count ?? null
-      )
-    },
     acceptance: {
       keylessTransportVerified: true,
       nigeriaStandingsVerified: tableRows.length >= 18,
       dailyBulkEndpointVerified: daily.status === 200 && extractMatches(daily.body).length > 0,
       numericFinishedScoresVerified: summarizeMatches(extractMatches(daily.body)).validFinishedScores > 0,
-      historicalDateQueryReturnsData: historicalMatches.length > 0,
-      nigeriaTeamDateCrossCheck: Boolean(matchingFinishedFixture),
+      officialCurrentSeasonResultsCrossCheck:
+        compareExpected(expectedDec13, extractMatches(nigeriaDec13.body)).scoreMatches === expectedDec13.length &&
+        compareExpected(expectedDec14, extractMatches(nigeriaDec14.body)).scoreMatches === expectedDec14.length,
+      officialCurrentSeasonFixturesCrossCheck:
+        compareExpected(expectedDec20, extractMatches(nigeriaDec20.body)).matchedCount === expectedDec20.length,
+      openFootballHistoricalCrossCheck:
+        compareExpected(expectedHistorical2025, extractMatches(nigeriaHistorical2025.body)).scoreMatches === expectedHistorical2025.length,
       fullHistoricalCoverage: false,
       automaticIngestionApproved: false
     },
