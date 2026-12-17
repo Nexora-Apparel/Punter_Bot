@@ -34,7 +34,7 @@ const DEFAULT_AWAY_GOALS = 1.3;
 const DEFAULT_DRAW_RATE = 0.26;
 const EVENT_TYPE = "online_model_update";
 
-function normalizeCompetition(value: string): string {
+export function normalizeCompetition(value: string): string {
   return value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
