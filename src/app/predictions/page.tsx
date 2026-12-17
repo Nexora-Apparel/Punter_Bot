@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
-import { competitions, fixtures, modelVersions, predictions, sources, teams } from "@/lib/db/schema";
-import { getOwnerSession } from "@/lib/auth/guard";
+import { competitions, fixtures, modelVersions, predictions, teams } from "@/lib/db/schema";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
-import { GeneratePredictionsButton } from "./generate-button";
-import { SyncFixturesButton } from "./sync-fixtures-button";
 
 export const dynamic = "force-dynamic";
 
@@ -25,15 +21,8 @@ function probabilityText(market: string, probabilities: Record<string, number>) 
 }
 
 export default async function PredictionsPage() {
-  const access = await getOwnerSession();
-  if (access.status === "not_configured") redirect("/setup-required");
-  if (access.status === "unauthenticated") redirect("/sign-in");
-  if (access.status === "forbidden") redirect("/access-denied");
-
   const { localDate, startUtc, endUtc } = getLagosDayWindow();
   const db = getDatabase();
-  const [previewMarker] = await db.select({ id: sources.id }).from(sources)
-    .where(eq(sources.code, "punter_preview_branch_probe")).limit(1);
   const [model] = await db.select({ id: modelVersions.id, version: modelVersions.version })
     .from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
   const homeTeams = alias(teams, "prediction_home_teams");
@@ -86,7 +75,7 @@ export default async function PredictionsPage() {
   return (
     <main className="shell">
       <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Predictions</h1></div><Link href="/">Dashboard</Link></header>
-      <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Market forecasts with publication gates.</h2><p className="intro-copy">A probability is not a promise. Only markets passing their own confidence, team-history and calibration checks are published.</p>{previewMarker ? <SyncFixturesButton /> : null}<GeneratePredictionsButton /></section>
+      <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Market forecasts with publication gates.</h2><p className="intro-copy">A probability is not a promise. Only markets passing their own confidence, team-history and calibration checks are published.</p></section>
       <section className="section-heading"><div><p className="eyebrow">MODEL</p><h2>{model?.version ?? "No trained model"}</h2></div><span className="muted">{grouped.size} fixtures with forecast records</span></section>
       <section className="module-grid">
         {[...grouped.values()].map((fixture) => (
@@ -105,7 +94,7 @@ export default async function PredictionsPage() {
         ))}
         {grouped.size === 0 ? <article className="module-card"><h3>No forecasts for today</h3><p>Import today&rsquo;s fixtures first, then generate forecasts. No fixtures or probabilities are fabricated to meet a daily target.</p></article> : null}
       </section>
-      <footer><span>PUNTER AI · PRIVATE INSTANCE</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
+      <footer><span>PUNTER AI · PUBLIC PREDICTIONS</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
     </main>
   );
 }
