@@ -32,7 +32,6 @@ const ELO_K = 20;
 const DEFAULT_HOME_GOALS = 1.3;
 const DEFAULT_AWAY_GOALS = 1.3;
 const DEFAULT_DRAW_RATE = 0.26;
-const EVENT_TYPE = "online_model_update";
 
 export function normalizeCompetition(value: string): string {
   return value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
