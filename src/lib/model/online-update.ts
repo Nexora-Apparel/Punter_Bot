@@ -59,14 +59,13 @@ export async function updateModelFromNewResults(now = new Date()): Promise<Onlin
       snapshotsByCompetition.set(key, snapshot);
     }
 
-    const [appliedRows, conflictRows] = await Promise.all([
-      tx.select({ fixtureId: learningEvents.fixtureId }).from(learningEvents).where(and(
+    const appliedRows = await tx.select({ fixtureId: learningEvents.fixtureId })
+      .from(learningEvents).where(and(
         eq(learningEvents.modelVersionId, model.modelVersionId),
         eq(learningEvents.eventType, EVENT_TYPE)
-      )),
-      tx.select({ fixtureId: resultConflicts.fixtureId }).from(resultConflicts)
-        .where(eq(resultConflicts.resolutionStatus, "open"))
-    ]);
+      ));
+    const conflictRows = await tx.select({ fixtureId: resultConflicts.fixtureId })
+      .from(resultConflicts).where(eq(resultConflicts.resolutionStatus, "open"));
     const appliedIds = new Set(appliedRows.map((row) => row.fixtureId));
     const conflictIds = new Set(conflictRows.map((row) => row.fixtureId));
 
