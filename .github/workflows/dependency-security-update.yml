@@ -1,0 +1,58 @@
+name: Dependency security update
+
+on:
+  push:
+    branches: [foundation/application-skeleton]
+    paths:
+      - "scripts/dependency-upgrade-trigger.txt"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: punter-dependency-security-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: foundation/application-skeleton
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Upgrade patched dependencies
+        run: |
+          npm install --save-exact next@16.5.2 eslint-config-next@16.5.2 drizzle-orm@0.45.4
+          npm install --save-dev --save-exact vitest@5.1.2
+
+      - name: Full dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node scripts/summarize-npm-audit.mjs
+
+      - name: Verify
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Commit patched lockfile
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "Dependency manifests already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "chore(deps): patch vulnerable runtime and test dependencies [skip ci]"
+          git push origin HEAD:foundation/application-skeleton

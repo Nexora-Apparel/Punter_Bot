@@ -1,0 +1,3 @@
+Run dependency security patch update for PUNTER AI.
+
+Retry dependency update without setup-node cache.
