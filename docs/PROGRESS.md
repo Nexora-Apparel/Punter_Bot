@@ -972,3 +972,24 @@ Create the minimal application skeleton and test configuration only after select
 - Commit: `e4ae2e82c50909cdc767d5504f571e9f3676a96b`. CI pending; no Preview deployment created yet.
 - Coverage audit remains: 73 competitions on the observed day; 7 lacked a snapshot for the latest model version. The new competition snapshot path must not be treated as historical recovery: one result alone is insufficient team history, and prediction gates remain in place.
 - Neon protection: no additional SQL was needed for this code change; Preview remains the only database target for subsequent validation.
+
+
+## 2026-12-17 — Lagos-day query CI and open-data coverage review
+
+### Daily prediction query
+- `generateDailyPredictions` now uses the shared `getLagosDayWindow(now)` helper and SQL bounds `kickoff_at >= startUtc AND kickoff_at < endUtc`; it no longer scans a rolling 24-hour window.
+- Commit: `e4ae2e82c50909cdc767d5504f571e9f3676a96b`; documentation commit: `611d838c1b14d092f8dfca92dbd6999398476727`.
+- GitHub Actions push run `50158964512` and PR run `50158972821` both completed successfully: dependency audit, lint, TypeScript, unit tests and production build all passed.
+
+### OpenFootball source inventory (repository-tree inspection only)
+- `openfootball/world` contains Costa Rica Primera División source file `2024-25_cr1.txt` and Israel top-division files for 2023-24 and 2024-25. This is limited historical coverage and does not resolve Israel Youth League.
+- `openfootball/europe` contains Ireland Premier Division seasons 2023, 2024 and 2025, and Malta men's top division seasons 2023-24 and 2024-25. These are not equivalent to Leinster Senior League or Malta Women's Division 1.
+- `openfootball/england` contains EFL Cup files from 2018-19 through 2024-25; the inspected tree did not show Premier League International Cup files.
+- No Guatemala Liga Nacional source file was found in the inspected OpenFootball world/europe/england trees. This is a scoped repository-tree finding, not proof that no public dataset exists.
+- These source files are CC0/public-domain according to the OpenFootball repository documentation. No data has been imported from this audit; exact match counts, season completeness, source parsing, entity reconciliation and historical overlap still need measurement before training.
+- References: https://github.com/openfootball/world ; https://github.com/openfootball/europe ; https://github.com/openfootball/england ; https://github.com/openfootball/help
+
+### Deployment gate
+- Preview deployment creation was rejected by Vercel with `402 payment_required`: the team's `api-deployments-free-per-day` quota (>100 deployments) is exhausted, with a retry-after of 86,400 seconds.
+- No deployment was created for commit `611d838`; previous READY previews do not contain this change. No Production deployment or promotion was attempted.
+- Do not bypass deployment limits or change billing automatically. Retry after the quota window resets; in the meantime continue repository-side validation and keep Neon untouched.
