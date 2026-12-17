@@ -5,14 +5,11 @@ import {
   learningEvents, matchResults, predictionOutcomes, predictions as predictionRows, resultConflicts, sourceRecords, sources, teamAliases, teams
 } from "@/lib/db/schema";
 import { mapSportScoreResult } from "@/lib/providers/sportScore/mapper";
+import { competitionModelKey } from "./competition-model-key";
 import type { ProviderFixture, ProviderPage } from "@/lib/providers/contracts";
 import type { SportScoreMatch } from "@/lib/providers/sportScore/client";
 
 const SOURCE_CODE = "sportscore_public";
-const COMPETITION_MODEL_KEYS: Record<string, string> = {
-  "nigeria-premier-league": "nigeria",
-  "nigeria-national-league": "nigeria-national-league"
-};
 const COUNTRY_CODES: Record<string, string> = { nigeria: "NG" };
 
 function normalizeTeamName(value: string): string {
@@ -26,10 +23,6 @@ function normalizeTeamName(value: string): string {
     "wikki tourist": "wikki tourists"
   };
   return aliases[normalized] ?? normalized;
-}
-
-function canonicalCompetition(slug: string, countrySlug?: string): string {
-  return COMPETITION_MODEL_KEYS[slug] ?? [countrySlug || "unknown", slug].join("::");
 }
 
 function statusRank(status: string): number {
@@ -106,7 +99,7 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
           if (existing) return existing;
         }
 
-        const canonicalName = canonicalCompetition(fixture.competitionExternalId, raw.country_slug);
+        const canonicalName = competitionModelKey(fixture.competitionExternalId, raw.country_slug);
         const countryCode = raw.country_slug ? COUNTRY_CODES[raw.country_slug.toLowerCase()] ?? null : null;
         let [competition] = await tx.select({
           id: competitions.id, canonicalName: competitions.canonicalName
