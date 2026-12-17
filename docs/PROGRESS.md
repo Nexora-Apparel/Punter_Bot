@@ -962,3 +962,13 @@ Create the minimal application skeleton and test configuration only after select
 - Corrected the imports and removed the now-unused GET-local date variable in commit `bcbe1d75c32b0e17e2cf6c7c7abf65acad072ab5`. The bounded UTC range filter itself is unchanged.
 - CI for the correction is pending. The prior Preview deployment at `b9c0869` predates the indexed-range query change; no claim is made that the corrected query is deployed or verified yet.
 - Neon usage protection: this audit used one bounded aggregate SQL query, with a 100-row output cap. No bulk data reads, writes, or imports were performed.
+
+
+## 2026-12-17 — Daily forecast query bounded to Lagos calendar day
+
+- Updated `generateDailyPredictions` to query only the UTC interval corresponding to the current Africa/Lagos calendar day using the shared `getLagosDayWindow` helper.
+- Removed the prior rolling-now-to-now-plus-24-hours candidate window. The daily slate still applies the strict future-kickoff, scheduled/not-started, no-confirmed-result filters and round-robin competition selection capped at 25. The aspirational 21-match target is not padded.
+- This bounds candidate reads to the intended local day and avoids fetching tomorrow's fixtures only to discard them in application code. It also keeps the daily generation boundary aligned with the public fixture endpoint.
+- Commit: `e4ae2e82c50909cdc767d5504f571e9f3676a96b`. CI pending; no Preview deployment created yet.
+- Coverage audit remains: 73 competitions on the observed day; 7 lacked a snapshot for the latest model version. The new competition snapshot path must not be treated as historical recovery: one result alone is insufficient team history, and prediction gates remain in place.
+- Neon protection: no additional SQL was needed for this code change; Preview remains the only database target for subsequent validation.
