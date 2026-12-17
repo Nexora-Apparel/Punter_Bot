@@ -1,20 +1,13 @@
 import Link from "next/link";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, matchResults, teams } from "@/lib/db/schema";
-import { getOwnerSession } from "@/lib/auth/guard";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
 
 export const dynamic = "force-dynamic";
 
 export default async function FixturesPage() {
-  const access = await getOwnerSession();
-  if (access.status === "not_configured") redirect("/setup-required");
-  if (access.status === "unauthenticated") redirect("/sign-in");
-  if (access.status === "forbidden") redirect("/access-denied");
-
   const { localDate, startUtc, endUtc } = getLagosDayWindow();
   const db = getDatabase();
   const homeTeams = alias(teams, "fixture_home_teams");
@@ -48,7 +41,7 @@ export default async function FixturesPage() {
         ))}
         {rows.length === 0 ? <article className="module-card"><h3>No fixtures imported</h3><p>The keyless daily sync has not populated today&rsquo;s schedule yet.</p></article> : null}
       </section>
-      <footer><span>PUNTER AI · PRIVATE INSTANCE</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
+      <footer><span>PUNTER AI · PUBLIC FIXTURES</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
     </main>
   );
 }
