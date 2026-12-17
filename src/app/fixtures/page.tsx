@@ -36,7 +36,7 @@ export default async function FixturesPage() {
   return (
     <main className="shell">
       <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Fixtures</h1></div><Link href="/">Dashboard</Link></header>
-      <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Today's verified fixture schedule.</h2><p className="intro-copy">Only fixtures returned by the source and normalized with provenance are shown. The list is never padded to reach a target.</p></section>
+      <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Today’s verified fixture schedule.</h2><p className="intro-copy">Only fixtures returned by the source and normalized with provenance are shown. The list is never padded to reach a target.</p></section>
       <section className="metrics"><article><span>Fixtures today</span><strong>{rows.length}</strong></article><article><span>Scheduled</span><strong>{rows.filter((r) => r.status === "scheduled").length}</strong></article><article><span>Finished</span><strong>{rows.filter((r) => r.status === "finished").length}</strong></article><article><span>Results stored</span><strong>{rows.filter((r) => r.homeGoals !== null).length}</strong></article></section>
       <section className="module-grid">
         {rows.map((row) => (
@@ -46,7 +46,7 @@ export default async function FixturesPage() {
             <strong>{row.homeGoals === null ? row.status : row.homeGoals + " – " + row.awayGoals}</strong>
           </article>
         ))}
-        {rows.length === 0 ? <article className="module-card"><h3>No fixtures imported</h3><p>The keyless daily sync has not populated today's schedule yet.</p></article> : null}
+        {rows.length === 0 ? <article className="module-card"><h3>No fixtures imported</h3><p>The keyless daily sync has not populated today’s schedule yet.</p></article> : null}
       </section>
       <footer><span>PUNTER AI · PRIVATE INSTANCE</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
     </main>
