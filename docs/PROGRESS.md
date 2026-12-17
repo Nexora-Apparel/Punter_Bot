@@ -911,3 +911,28 @@ Create the minimal application skeleton and test configuration only after select
 - Improve competition coverage from licensed historical sources before publishing forecasts for competitions with no trained state.
 - Keep 1X2 and BTTS behind their existing validation/publication gates; the historical 1X2 holdout accuracy remains approximately 50.9%.
 
+
+
+## 2026-12-17 — Neon Free usage guardrails and public-read caching
+
+### Neon usage inspection (read-only)
+- Confirmed the PUNTER-AI Neon organization is on the Free plan. The current Free allowance is 100 CU-hours per project/month, 1 GB logical database storage per project, and 5 GB egress per project/month (official Neon FAQ: https://neon.com/faqs).
+- Project usage reported for the current December 2026 consumption period (2026-12-01 through 2027-01-01): 6,284,676 bytes transferred through the Neon proxy (about 6.0 MiB, approximately 0.12% of a 5 GB allowance); compute_time_seconds=3,604; active_time_seconds=14,284; written_data_bytes=0. These are point-in-time usage readings, not a forecast.
+- Branch logical sizes: Production 42,876,928 bytes (~40.9 MiB); Preview 40,353,792 bytes (~38.5 MiB). Both are far below the 1 GB per-branch limit.
+- Both branches remain READY. Preview is the only branch used for application validation; Production remains untouched. No Neon SQL queries or writes were executed during this usage check.
+- Both compute endpoints are capped at 0.25 CU. Production was idle at inspection; Preview was active from recent verification. The project-level Free plan provides its own quota enforcement; no paid plan, quota override, or additional compute was enabled.
+
+### Network/egress reduction
+- The public daily-fixtures GET endpoint now sends Cache-Control: public, s-maxage=60, stale-while-revalidate=300, allowing the Vercel edge to reuse the same public daily response for 60 seconds and serve stale content while refreshing for up to 5 minutes. This reduces repeat database reads and Neon proxy egress during page refreshes without changing prediction selection or the 25-match cap.
+- The database client already uses a single connection (max: 1), avoiding unnecessary concurrent PostgreSQL connections.
+- No broad table scans, bulk exports, repeated schema introspection, or production database queries were performed as part of this optimization.
+
+### Ongoing operating rules
+- Keep all validation and ingestion on Preview until release gates pass; do not run manual diagnostic SQL against Production.
+- Keep the Neon endpoint at 0.25 CU and use the existing scale-to-zero behavior; do not add read replicas or compute endpoints.
+- Avoid repeated full-row queries. Prefer indexed, bounded reads and minimal selected columns; cache public GET responses at the edge.
+- Review Neon usage only at meaningful checkpoints rather than polling continuously. Re-check monthly egress, compute, storage, and branch sizes before any large import or high-volume test.
+- The 1.39-million-row historical archive stays outside Neon; only compact trained model state and the minimum operational match history belong in the database.
+
+### Verification status
+- This commit contains only a public response-cache header and documentation. CI and a fresh Preview deployment are required before claiming runtime cache behavior is verified.
