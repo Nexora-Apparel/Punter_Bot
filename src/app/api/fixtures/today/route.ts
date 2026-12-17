@@ -53,7 +53,7 @@ export async function GET() {
       status: "ok",
       policy: { timezone, targetMinimum: 21, maximum: 25, futureDatesAllowed: false },
       ...slate
-    });
+    }, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
   } catch {
     return NextResponse.json({ service: "punter-ai", status: "degraded", reason: "fixture_query_failed" }, { status: 503 });
   }
