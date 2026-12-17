@@ -14,7 +14,10 @@ describe("SportScore provider", () => {
     }));
     const provider = new SportScoreProvider({getDayFixtures} as unknown as SportScoreClient);
     const page = await provider.fetchFixtures("2026-12-14T23:00:00Z","2026-12-15T23:00:00Z");
-    expect(getDayFixtures).toHaveBeenCalledTimes(2);
+    expect(getDayFixtures).toHaveBeenCalledTimes(6);
+    expect(getDayFixtures.mock.calls.map((call) => call[1]?.status)).toEqual([
+      "finished", "live", "upcoming", "finished", "live", "upcoming"
+    ]);
     expect(page.records).toHaveLength(1);
     expect(page.records[0].kickoffAt).toBe("2026-12-15T01:00:00.000Z");
     expect(page.complete).toBe(true);
