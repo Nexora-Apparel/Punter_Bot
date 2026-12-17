@@ -22,6 +22,15 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("eerste-divisie", "netherlands")).toBe("netherlands-2");
   });
 
+  it("maps additional verified top-flight league slugs to their country model states", () => {
+    expect(competitionModelKey("argentine-primera-division", "argentina")).toBe("argentina");
+    expect(competitionModelKey("brazilian-serie-a", "brazil")).toBe("brazil");
+    expect(competitionModelKey("liga-mx", "mexico")).toBe("mexico");
+    expect(competitionModelKey("australian-a-league", "australia")).toBe("australia");
+    expect(competitionModelKey("saudi-pro-league", "saudi-arabia")).toBe("saudi-arabia");
+    expect(competitionModelKey("ghana-premier-league", "ghana")).toBe("ghana");
+  });
+
   it("refuses to pretend an unknown cup or league has a trained country model", () => {
     expect(competitionModelKey("national-cup", "england")).toBe("england::national-cup");
     expect(competitionModelKey("unmapped-league", "unknownland")).toBe("unknownland::unmapped-league");
