@@ -727,3 +727,12 @@ Create the minimal application skeleton and test configuration only after select
 - Concurrency fix committed as `75b470e3963784c1e7ce0ca131fbbc18931bd7c4`. CI for this exact new commit still needs a completed run; do not mark it green until lint, typecheck, tests and build finish.
 - Owner access remains intentionally locked because `PUNTER_OWNER_EMAIL` is not configured. Do not promote Preview to Production or enable production ingestion before the owner allowlist is configured and tested.
 - The historical archive has not been imported into Neon. Its capacity, import pipeline, and current-season result gaps remain open. Historical model metrics remain modest; no 80% accuracy claim is justified.
+
+
+### Post-verification hardening — 2026-12-17
+- Repeated the controlled Preview ingestion test after the initial two-row insert. The provider again fetched/accepted two records, inserted zero additional results, and reported zero conflicts. Preview counts remained 2 fixtures / 2 results / 0 predictions / 0 conflicts. This demonstrates idempotency for the sampled records only.
+- Confirmed unauthenticated `/api/fixtures/today` returns HTTP 401; the root route redirects to the owner sign-in page.
+- Audited Vercel project environment-variable names without decrypting values. Neon database/auth integration variables exist for Preview and Production; `CRON_SECRET` is Production-only. `PUNTER_OWNER_EMAIL` is absent from the project environment, so owner allowlisting remains the manual configuration blocker.
+- Removed temporary `/api/preview/test-ingestion` route from the source branch immediately after the test to avoid leaving a publicly callable ingestion probe. The existing Preview deployment still contains that route until the next Preview redeployment; it is guarded by Preview environment and the dedicated Preview DB marker. Redeploy the latest branch head to remove it from the live Preview deployment.
+- CI concurrency separation has started both push and PR runs for commit `2e80cfa3e63726e6039e388e618de33acb6e56e2`; push run `50068222801` was installing dependencies and PR run `50068232868` was queued at last check. A subsequent security cleanup commit removes the temporary probe, so CI must be checked again on the new head.
+- No Production fixtures, results, predictions, or Preview marker were written. Production remains untouched and must not be promoted until owner authentication and current-head CI pass.
