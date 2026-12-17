@@ -993,3 +993,13 @@ Create the minimal application skeleton and test configuration only after select
 - Preview deployment creation was rejected by Vercel with `402 payment_required`: the team's `api-deployments-free-per-day` quota (>100 deployments) is exhausted, with a retry-after of 86,400 seconds.
 - No deployment was created for commit `611d838`; previous READY previews do not contain this change. No Production deployment or promotion was attempted.
 - Do not bypass deployment limits or change billing automatically. Retry after the quota window resets; in the meantime continue repository-side validation and keep Neon untouched.
+
+
+### Follow-up: source season sample sizes (headers inspected; not yet ingested)
+- Costa Rica Primera División 2024/25: 12 teams, 272 matches.
+- Israel Premier League 2023/24 and 2024/25: 14 teams and 240 matches each (480 across two seasons); this does not cover Israel Youth League.
+- Ireland Premier Division 2025: 10 teams, 180 matches; OpenFootball tree also has 2023 and 2024 seasons. This does not cover Leinster Senior League.
+- Malta Premier League 2023/24: 14 teams, 182 matches; 2024/25: 12 teams, 197 matches. This does not cover Malta Women's Division 1.
+- English EFL Cup 2023/24 and 2024/25: 92 teams and 93 matches per season. This is a candidate for the English League Cup identity, subject to canonical competition mapping and provenance reconciliation.
+- The inspected OpenFootball trees did not expose a Guatemala Liga Nacional dataset or a Premier League International Cup dataset. No equivalent dataset was inferred from neighbouring competitions.
+- These are repository-declared season totals, not counts independently reconciled against PUNTER's archive. No data was imported. Before use, parser acceptance must distinguish awarded results, extra time/penalties, missing scores, postponements and incomplete seasons, and then reconcile team/competition identities.
