@@ -24,6 +24,13 @@ def team_key(value):
         parts.pop()
     return " ".join(parts)
 
+def seasonless_competition_key(value):
+    # OpenFootball competition labels include season suffixes; strip them so
+    # the same cup remains one longitudinal competition across seasons.
+    name = re.sub(r"\s+\d{4}(?:/\d{2,4})?\s*=?$", "", str(value).strip())
+    return slug(name or "unknown")
+
+
 def competition_key(row):
     source = row.get("source", "")
     if source == "schochastics/football-data":
@@ -34,21 +41,38 @@ def competition_key(row):
     if source == "openfootball/worldcup":
         return "worldcup"
     if source == "openfootball/england":
+        # Cup filenames have no numbered division prefix. Do not silently
+        # fold them into the Premier League key.
+        if "cup" in filename.lower():
+            competition = seasonless_competition_key(row.get("competition", "unknown"))
+            if "efl-cup" in competition or "league-cup" in competition:
+                return "england-efl-cup"
+            if "fa-cup" in competition or "challenge-cup" in competition:
+                return "england-fa-cup"
+            return f"england-{competition}"
         division = re.match(r"(\d+)-", filename)
         if not division or division.group(1) == "1":
             return "england"
         return f"england-division-{division.group(1)}"
     if source == "openfootball/europe":
         country = slug(parts[1]) if len(parts) > 1 else slug(row.get("competition", "unknown"))
+        # Country cup files (e.g. *_frcup.txt) otherwise fall through to the
+        # country's league key and contaminate league-level model state.
+        if "cup" in filename.lower():
+            return seasonless_competition_key(row.get("competition", "unknown"))
         division = re.search(r"_[a-z]{2}(\d)\b", filename)
         if division and division.group(1) != "1":
             return f"{country}-{division.group(1)}"
         return country
     if source == "openfootball/south-america":
         country = slug(parts[1]) if len(parts) > 1 else slug(row.get("competition", "unknown"))
+        if "cup" in filename.lower():
+            return seasonless_competition_key(row.get("competition", "unknown"))
         return country
     if source == "openfootball/world":
         country = slug(parts[2]) if len(parts) > 2 else slug(row.get("competition", "unknown"))
+        if "cup" in filename.lower():
+            return seasonless_competition_key(row.get("competition", "unknown"))
         division = re.search(r"_([a-z]{2})(\d)\.txt$", filename)
         if country == "nigeria" and division and division.group(2) == "2":
             return "nigeria-national-league"
@@ -56,6 +80,24 @@ def competition_key(row):
             return f"{country}-{division.group(2)}"
         return country
     return slug(row.get("competition", "unknown"))
+
+
+def validate_competition_key_mappings():
+    cases = [
+        ({"source": "openfootball/england", "sourceFile": "england/2024-25/eflcup.txt", "competition": "English EFL Cup 2024/25"}, "england-efl-cup"),
+        ({"source": "openfootball/england", "sourceFile": "england/2024-25/facup.txt", "competition": "English FA Cup 2024/25"}, "england-fa-cup"),
+        ({"source": "openfootball/england", "sourceFile": "england/2024-25/1-premierleague.txt", "competition": "English Premier League 2024/25"}, "england"),
+        ({"source": "openfootball/europe", "sourceFile": "europe/france/2024-25_frcup.txt", "competition": "French Coupe de France 2024/25"}, "french-coupe-de-france"),
+        ({"source": "openfootball/europe", "sourceFile": "europe/ireland/2025_ie1.txt", "competition": "Irish Premier Division 2025"}, "ireland"),
+        ({"source": "openfootball/world", "sourceFile": "world/middle-east/israel/2024-25_ilcup.txt", "competition": "Israel State Cup 2024/25"}, "israel-state-cup"),
+        ({"source": "openfootball/world", "sourceFile": "world/central-america/costa-rica/2024-25_cr1.txt", "competition": "Costa Rica Primera División 2024/25"}, "costa-rica"),
+        ({"source": "openfootball/south-america", "sourceFile": "south-america/brazil/2025_brcup.txt", "competition": "Copa do Brasil 2025"}, "copa-do-brasil")
+    ]
+    for row, expected in cases:
+        actual = competition_key(row)
+        if actual != expected:
+            raise AssertionError(f"Competition mapping mismatch for {row['sourceFile']}: expected {expected}, got {actual}")
+
 
 def rows_from_gzip(path):
     with gzip.open(path, "rt", encoding="utf-8") as handle:
@@ -70,6 +112,7 @@ def rows_from_jsonl(path):
                 yield json.loads(line)
 
 def main():
+    validate_competition_key_mappings()
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     db_path = OUTPUT.with_suffix(".sqlite")
     if db_path.exists():
