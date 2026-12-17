@@ -23,10 +23,38 @@ BIN_COUNT = 10
 ELO_K = 20.0
 ELO_HOME_ADVANTAGE = 0.0
 ENSEMBLE_ELO_WEIGHT = 0.5
-MODEL_VERSION = "venue-split-decayed-poisson-plus-elo-neutral-v2"
+MODEL_VERSION = "venue-split-decayed-poisson-plus-elo-neutral-v3-btts-platt"
 
 if BASE_HOME_GOALS != BASE_AWAY_GOALS or ELO_HOME_ADVANTAGE != 0.0:
     raise RuntimeError("Neutral model invariant violated: venue priors and Elo advantage must be symmetric.")
+
+
+def fit_platt_calibration(calibration_bins):
+    rows = [item for item in calibration_bins if item["count"] > 0]
+    if len(rows) < 3 or sum(item["count"] for item in rows) < 1000:
+        raise RuntimeError("Insufficient BTTS calibration observations.")
+    predicted = np.clip(np.asarray([item["meanPredicted"] for item in rows], dtype=np.float64), 1e-6, 1.0 - 1e-6)
+    observed = np.asarray([item["meanObserved"] for item in rows], dtype=np.float64)
+    weights = np.asarray([item["count"] for item in rows], dtype=np.float64)
+    logits = np.log(predicted / (1.0 - predicted))
+    parameters = np.asarray([0.0, 1.0], dtype=np.float64)
+    for _ in range(100):
+        linear = np.clip(parameters[0] + parameters[1] * logits, -40.0, 40.0)
+        calibrated = 1.0 / (1.0 + np.exp(-linear))
+        residual = weights * (calibrated - observed)
+        gradient = np.asarray([np.sum(residual), np.sum(residual * logits)])
+        curvature = weights * calibrated * (1.0 - calibrated)
+        hessian = np.asarray([
+            [np.sum(curvature), np.sum(curvature * logits)],
+            [np.sum(curvature * logits), np.sum(curvature * logits * logits)]
+        ])
+        step = np.linalg.solve(hessian, gradient)
+        parameters -= step
+        if np.max(np.abs(step)) < 1e-10:
+            break
+    if not np.all(np.isfinite(parameters)) or parameters[1] <= 0:
+        raise RuntimeError("BTTS Platt calibration fit was not valid.")
+    return float(parameters[0]), float(parameters[1])
 
 
 @njit
@@ -363,6 +391,16 @@ def main():
         "metrics": market_metrics,
         "trainedThrough": str(frame["date"].max().date()),
         "generatedAt": pd.Timestamp.utcnow().isoformat(),
+    }
+    btts_intercept, btts_slope = fit_platt_calibration(market_metrics["btts"]["calibrationBins"])
+    summary["bttsCalibration"] = {
+        "method": "platt-logit",
+        "intercept": btts_intercept,
+        "slope": btts_slope,
+        "trainingStart": EVALUATION_START_TEXT,
+        "trainingEnd": EVALUATION_END_TEXT,
+        "trainingSamples": market_metrics["btts"]["n"],
+        "trainingECE": market_metrics["btts"]["expectedCalibrationError"],
     }
     os.makedirs(os.path.dirname(OUTPUT) or ".", exist_ok=True)
     with open(OUTPUT, "w", encoding="utf-8") as output_file:
