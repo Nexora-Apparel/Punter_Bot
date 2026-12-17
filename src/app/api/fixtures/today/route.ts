@@ -13,14 +13,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET() {
-  const access = await getOwnerSession();
-  if (access.status === "not_configured") {
-    return NextResponse.json({ service: "punter-ai", status: "locked", reason: "owner_access_not_configured" }, { status: 503 });
-  }
-  if (access.status !== "authorized") {
-    return NextResponse.json({ service: "punter-ai", status: "unauthorized" }, { status: 401 });
-  }
-
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ service: "punter-ai", status: "degraded", reason: "database_not_configured" }, { status: 503 });
   }
