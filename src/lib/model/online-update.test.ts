@@ -76,7 +76,7 @@ describe("online historical model updates", () => {
       awayTeam: "away",
       homeGoals: 2,
       awayGoals: 0,
-      kickoffAt: "2028-10-12T15:00:00.000Z"
+      kickoffAt: "2028-10-11T15:00:00.000Z"
     }, "2026-10-12");
 
     expect(state.england.matchesEffective).toBeCloseTo(16, 8);
