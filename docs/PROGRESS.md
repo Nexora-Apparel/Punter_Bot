@@ -861,3 +861,25 @@ Create the minimal application skeleton and test configuration only after select
 - Anonymous POST to prediction generation remains HTTP 405 for GET requests; this confirms only that the route is POST-only. Explicit anonymous POST authorization testing is still required.
 - Two older Vercel ERROR records inspected during quota investigation were unrelated to quota: one was a missing app-directory configuration on the default branch, the other a TypeScript `stableId` error. Neither was blindly redeployed.
 - Production has not been promoted or modified.
+
+## 2026-12-17 — Public Preview verification and data bootstrap gate
+
+### Deployment and CI verification
+- Preview deployment for `db9331fd3b669c1667e3cf3ccc69107a14d9f954` reached Vercel `READY`: `https://punter-ndc7iekk9-nexora-apparel.vercel.app`.
+- The follow-up documentation deployment for `7f80a7b42186ad8d0a53d8bc7cfc2c2fbcedd608` also reached `READY`.
+- GitHub Actions push run `50153884814` and PR run `50153894797` both completed successfully. Lint, typecheck, unit tests, dependency audit, and production build passed.
+- Anonymous Preview GET checks returned HTTP 200 for `/`, `/predictions`, `/fixtures`, `/performance`, and `/api/fixtures/today`.
+- Public fixture API now returns a valid JSON response instead of HTTP 401. On the verification date, it returned zero eligible fixtures.
+
+### Preview database evidence
+- Read-only Neon inspection of Preview branch `br-floral-snow-av1qh1ba` returned: 2 fixtures, 2 ingestion runs, 4 teams, 1 competition, 2 sources, 0 model versions, and 0 predictions.
+- Both recorded ingestion runs were completed controlled tests with 2 fetched/accepted records each; they do not establish broad live-fixture coverage.
+- The Preview model bootstrap is intentionally restricted to the database carrying marker `punter_preview_branch_probe`. The bootstrap artifact is loaded only when a forecast/learning workflow calls `loadLatestHistoricalModel()`.
+- No production database writes were performed.
+
+### Current release gate
+- Public page access and public fixture API access are verified.
+- Live same-day fixture population, Preview model bootstrap, and daily prediction generation remain unverified and are not complete.
+- Vercel scheduled cron is configured for `/api/cron/daily` at 05:00 UTC (06:00 WAT). The cron route requires `CRON_SECRET`; scheduled Vercel cron execution is not a substitute for a Preview bootstrap run.
+- Do not promote this Preview to Production until the live provider feed, model artifact bootstrap, generated forecast records, protected write paths, and public page output have been verified end-to-end.
+
