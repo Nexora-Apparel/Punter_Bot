@@ -113,7 +113,7 @@ export function applyOnlineResultToModelState(
   }
 
   const matchDate = result.kickoffAt.slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(matchDate)) throw new RangeError("Online result kickoff date is invalid.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)) throw new RangeError("Online result kickoff date is invalid.");
 
   const competition = (modelState[competitionKey] as OnlineCompetition | undefined) ?? defaultCompetition(baselineDate);
   const oldLeagueHome = Math.max(0.1, competition.leagueHomeGoals);
