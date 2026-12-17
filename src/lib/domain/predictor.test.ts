@@ -63,6 +63,38 @@ describe("historical model inference", () => {
     expect(adjusted.markets.btts.publishable).toBe(false);
   });
 
+  it("applies validation-trained BTTS calibration and preserves normalized probabilities", () => {
+    const calibratedArtifact: HistoricalModelArtifact = {
+      ...artifact,
+      summary: {
+        ...artifact.summary,
+        bttsCalibration: {
+          method: "platt-logit",
+          intercept: 0.002319051207471,
+          slope: 0.532579818818,
+          trainingStart: "2018-01-01",
+          trainingEnd: "2023-12-31",
+          trainingSamples: 256455,
+          trainingECE: 0.0371156814
+        }
+      }
+    };
+    const raw = predictFromHistoricalModel({
+      artifact, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    const calibrated = predictFromHistoricalModel({
+      artifact: calibratedArtifact, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    expect(calibrated.markets.btts.probabilities.yes).not.toBeCloseTo(raw.markets.btts.probabilities.yes, 4);
+    expect(calibrated.markets.btts.probabilities.yes + calibrated.markets.btts.probabilities.no).toBeCloseTo(1, 12);
+    expect(calibrated.markets.btts.threshold).toBe(0.7);
+    expect(calibrated.markets.btts.status).not.toBe("calibration_required");
+    if (calibrated.markets.btts.publishable) {
+      expect(calibrated.markets.btts.confidence).toBeGreaterThanOrEqual(0.7);
+      expect(calibrated.teamHistoryAvailable).toBe(true);
+    }
+  });
+
   it("keeps BTTS visible but blocks it from confident publication pending calibration", () => {
     const forecast = predictFromHistoricalModel({
       artifact, competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
