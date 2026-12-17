@@ -41,15 +41,27 @@ export class SportScoreProvider implements FootballDataProvider {
     const warnings: string[] = [];
     // Sequential requests keep anonymous traffic below burst limits.
     for (const date of window.dates) {
-      const response = await this.client.getDayFixtures(date, { status });
-      if (response.matches.length >= PROVIDER_LIMIT || response.count > response.matches.length) {
-        warnings.push("provider_day_may_be_truncated:" + date);
+      // The unfiltered endpoint can hit its 200-row ceiling before returning live
+      // and upcoming fixtures. Split by status to recover those records while
+      // remaining sequential and within the provider's anonymous request limits.
+      const statuses: SportScoreStatus[] = status ? [status] : ["finished", "live", "upcoming"];
+      const dayRecords = new Map<string, ProviderFixture>();
+      for (const requestedStatus of statuses) {
+        const response = await this.client.getDayFixtures(date, { status: requestedStatus });
+        if (response.matches.length >= PROVIDER_LIMIT || response.count > response.matches.length) {
+          warnings.push(status
+            ? "provider_day_may_be_truncated:" + date
+            : "provider_day_may_be_truncated:" + date + ":" + requestedStatus);
+        }
+        for (const raw of response.matches) {
+          const fixture = mapSportScoreFixture(raw);
+          const kickoff = Date.parse(fixture.kickoffAt);
+          if (kickoff >= window.start && kickoff < window.end) {
+            dayRecords.set(fixture.externalId, fixture);
+          }
+        }
       }
-      for (const raw of response.matches) {
-        const fixture = mapSportScoreFixture(raw);
-        const kickoff = Date.parse(fixture.kickoffAt);
-        if (kickoff >= window.start && kickoff < window.end) records.push(fixture);
-      }
+      records.push(...dayRecords.values());
     }
     records.sort((a,b) => a.kickoffAt.localeCompare(b.kickoffAt) || a.externalId.localeCompare(b.externalId));
     this.lastNotices = warnings;
