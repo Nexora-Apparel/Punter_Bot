@@ -100,7 +100,7 @@ export default async function PredictionsPage() {
             ))}
           </article>
         ))}
-        {grouped.size === 0 ? <article className="module-card"><h3>No forecasts for today</h3><p>Import today’s fixtures first, then generate forecasts. No fixtures or probabilities are fabricated to meet a daily target.</p></article> : null}
+        {grouped.size === 0 ? <article className="module-card"><h3>No forecasts for today</h3><p>Import today&rsquo;s fixtures first, then generate forecasts. No fixtures or probabilities are fabricated to meet a daily target.</p></article> : null}
       </section>
       <footer><span>PUNTER AI · PRIVATE INSTANCE</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
     </main>
