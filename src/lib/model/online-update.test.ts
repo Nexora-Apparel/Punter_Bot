@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOnlineResultToModelState } from "./online-update";
+import { applyOnlineResultToModelState } from "./online-update-domain";
 import type { CompetitionStrength } from "@/lib/domain/predictor";
 
 function makeState(): Record<string, CompetitionStrength> {
