@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { SportScoreProvider } from "@/lib/providers/sportScore/provider";
 import { ingestSportScorePage } from "@/lib/ingestion/sportScore";
 import { generateDailyPredictions } from "@/lib/predictions/generate-daily";
+import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
+import { updateModelFromNewResults } from "@/lib/model/online-update";
+import { settlePendingPredictions } from "@/lib/learning/settlement";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -39,11 +42,16 @@ export async function GET(request: Request) {
     const page = await provider.fetchFixtures(fromUtc, toUtc);
     const ingestion = await ingestSportScorePage(page);
     let predictionGeneration: Awaited<ReturnType<typeof generateDailyPredictions>> | null = null;
+    let settlement: Awaited<ReturnType<typeof settlePendingPredictions>> | null = null;
+    let onlineLearning: Awaited<ReturnType<typeof updateModelFromNewResults>> | null = null;
     let predictionError: string | null = null;
     try {
+      await loadLatestHistoricalModel();
+      settlement = await settlePendingPredictions();
+      onlineLearning = await updateModelFromNewResults();
       predictionGeneration = await generateDailyPredictions();
     } catch (error) {
-      predictionError = error instanceof Error ? error.message : "Daily prediction generation failed.";
+      predictionError = error instanceof Error ? error.message : "Daily learning and prediction cycle failed.";
     }
 
     return NextResponse.json({
@@ -52,6 +60,8 @@ export async function GET(request: Request) {
       localDate: today,
       requestedWindowUtc: { from: fromUtc, to: toUtc },
       ingestion,
+      settlement,
+      onlineLearning,
       predictionGeneration,
       predictionError,
       providerWarnings: provider.getLastNotices()
