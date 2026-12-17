@@ -814,3 +814,37 @@ Create the minimal application skeleton and test configuration only after select
 - Read-only Neon verification on Preview: marker present; 4 teams, 1 competition, 2 controlled ingestion-test fixtures/results; 0 model versions, 0 model snapshots, 0 predictions, 0 outcomes, and 0 learning events. The guarded historical bootstrap has not yet run. No Production data was touched.
 - The live sign-in page renders owner-only authentication. Its secure magic-link button is enabled after the owner email is entered; the password field is an alternative and no password was provisioned. Runtime access, model bootstrap, current-day sync, and prediction generation remain unverified until the owner completes sign-in.
 - Next steps: owner enters the configured email and requests the secure sign-in link; after the user opens it, run the Preview bootstrap and fixture sync, generate predictions, and verify stored outcomes/learning idempotency. Keep Production untouched until those gates and rolling chronological model evaluation pass.
+
+
+## 2026-12-17 — Public read-only product access
+
+### Product decision
+- Updated access model per owner direction: the prediction website is public and read-only; visitors do not need an account or sign-in.
+- The root URL now routes directly to the daily predictions page.
+- The retired `/sign-in` route redirects to the public homepage.
+
+### Implementation
+- Public pages: `/`, `/predictions`, `/fixtures`, and `/performance`.
+- Public read endpoint: `GET /api/fixtures/today`.
+- Public pages no longer call the owner-session guard.
+- Prediction generation and manual fixture ingestion controls were removed from the public prediction page.
+- Write operations remain owner-authenticated: `POST /api/predictions/today` and `POST /api/fixtures/today`.
+- Scheduled ingestion remains protected by `CRON_SECRET`; the cron route is excluded from browser authentication and validates its bearer secret itself.
+- SportScore attribution is present on public fixture, prediction, and performance surfaces.
+
+### Security boundary
+- This is a public read-only product, not a public administration console.
+- All non-public routes and write operations continue through owner authentication.
+- No database credentials, provider secrets, or model mutation controls are exposed to visitors.
+
+### Verification status
+- GitHub accepted the access-model changes on `foundation/application-skeleton`.
+- Automated CI is required to confirm TypeScript, lint, tests, and production build after the change.
+- Live Preview route checks remain pending CI and deployment.
+- Production has not been changed or promoted.
+
+### Next steps
+1. Confirm CI passes.
+2. Deploy Preview and verify anonymous access to the prediction, fixture, and performance pages.
+3. Verify anonymous POST requests remain unauthorized and cron remains bearer-secret protected.
+4. Continue Preview data bootstrap and prediction-quality validation.
