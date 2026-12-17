@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, lt, sql } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, sources, teams } from "@/lib/db/schema";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
+import { SportScoreProvider } from "@/lib/providers/sportScore/provider";
+import { ingestSportScorePage } from "@/lib/ingestion/sportScore";
 import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { getOwnerSession } from "@/lib/auth/guard";
 
@@ -17,7 +19,7 @@ export async function GET() {
 
   const now = new Date();
   const timezone = "Africa/Lagos";
-  const { localDate, startUtc, endUtc } = getLagosDayWindow(now);
+  const { startUtc, endUtc } = getLagosDayWindow(now);
 
   try {
     const db = getDatabase();
