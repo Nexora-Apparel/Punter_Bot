@@ -713,3 +713,17 @@ Create the minimal application skeleton and test configuration only after select
 - Vercel's Git status check for the latest commit reports: "Deployment rate limited — retry in 24 hours." No paid upgrade was attempted. This is a platform deployment quota blocker, not a code-build failure.
 - The latest CI run was repeatedly cancelled by subsequent branch pushes. The cancelled verify job was explicitly re-run (attempt 2) for the latest branch head; its result remains pending. Do not treat the latest branch as CI-green until lint, typecheck, tests and production build all complete.
 - Production remains locked: no owner email allowlist is configured, and no production data ingestion or deployment has been performed.
+
+
+## 2026-12-17 — Preview deployment and isolated ingestion verification
+
+- Deployed branch `foundation/application-skeleton`, commit `db98147e3f95ebadbeba5a79cf724cf80c91556d`, to Vercel Preview deployment `dpl_BX4H6X4b7dEpgP7T2opoKXoPfRKh` (`https://punter-2qswddxc1-nexora-apparel.vercel.app`). Deployment reached READY; Next.js production build and TypeScript checks completed.
+- Live `/api/health` returned HTTP 200, database connected, and `databaseBranchProbe=preview-branch-confirmed`.
+- Executed Preview-only `/api/preview/test-ingestion`: completed with 2 fetched, 2 accepted, 0 rejected, 2 results inserted, 0 conflicts, no warnings/issues.
+- Direct Neon count verification after the probe: Preview = 2 fixtures, 2 match results, 0 predictions, 0 result conflicts, and the Preview marker present. Production = 0 fixtures, 0 results, 0 predictions, 0 result conflicts, and no Preview marker. Production data remains untouched.
+- The probe was run once; idempotency on a repeated execution has not yet been demonstrated. The two inserted results are test records in Preview, not a historical archive or live daily slate.
+- Latest CI runs on commit `db98147e3f95ebadbeba5a79cf724cf80c91556d` were cancelled before jobs started: push run `49922620549`, PR run `49922630892`. Neither is a passing verification.
+- Fixed a CI concurrency defect: push and pull-request runs previously shared the same concurrency group and cancelled each other. The group now includes `github.event_name`, isolating the two trigger types while still cancelling superseded runs within the same trigger/branch.
+- Concurrency fix committed as `75b470e3963784c1e7ce0ca131fbbc18931bd7c4`. CI for this exact new commit still needs a completed run; do not mark it green until lint, typecheck, tests and build finish.
+- Owner access remains intentionally locked because `PUNTER_OWNER_EMAIL` is not configured. Do not promote Preview to Production or enable production ingestion before the owner allowlist is configured and tested.
+- The historical archive has not been imported into Neon. Its capacity, import pipeline, and current-season result gaps remain open. Historical model metrics remain modest; no 80% accuracy claim is justified.
