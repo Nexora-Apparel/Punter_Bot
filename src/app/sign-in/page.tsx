@@ -9,12 +9,15 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       const { error: signInError } = await authClient.signIn.email({ email, password });
       if (signInError) throw new Error(signInError.message);
@@ -24,6 +27,29 @@ export default function SignInPage() {
       setError(cause instanceof Error ? cause.message : "Sign-in failed. Check your details and try again.");
     } finally {
       setBusy(false);
+    }
+  }
+
+
+  async function sendMagicLink() {
+    if (!email.trim()) {
+      setError("Enter the owner email address first.");
+      return;
+    }
+    setLinkBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { error: linkError } = await authClient.signIn.magicLink({
+        email: email.trim(),
+        callbackURL: "/"
+      });
+      if (linkError) throw new Error(linkError.message);
+      setNotice("If this is the configured owner account, a sign-in link has been sent. It expires in 15 minutes.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to send a sign-in link. Try again.");
+    } finally {
+      setLinkBusy(false);
     }
   }
 
@@ -40,7 +66,11 @@ export default function SignInPage() {
           <label htmlFor="password">Password</label>
           <input id="password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
           {error ? <p className="auth-error" role="alert">{error}</p> : null}
-          <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          {notice ? <p className="auth-copy" role="status">{notice}</p> : null}
+          <button type="submit" disabled={busy || linkBusy}>{busy ? "Signing in…" : "Sign in with password"}</button>
+          <button type="button" disabled={busy || linkBusy || !email.trim()} onClick={sendMagicLink}>
+            {linkBusy ? "Sending secure link…" : "Email me a secure sign-in link"}
+          </button>
         </form>
       </section>
     </main>
