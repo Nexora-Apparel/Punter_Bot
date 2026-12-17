@@ -848,3 +848,16 @@ Create the minimal application skeleton and test configuration only after select
 2. Deploy Preview and verify anonymous access to the prediction, fixture, and performance pages.
 3. Verify anonymous POST requests remain unauthorized and cron remains bearer-secret protected.
 4. Continue Preview data bootstrap and prediction-quality validation.
+
+
+## 2026-12-17 — Vercel quota recovery and public-route verification
+
+- The previously documented Vercel Free-plan deployment-rate-limit window has cleared sufficiently for a fresh Preview deployment.
+- Vercel created a READY Preview deployment for public-access commit `b7a1aedd12dc9dcb4314a6e709d83e3b94de6a6c`: `dpl_BfojNcwYr7m9bELE8oekcoSKWwG1`.
+- Preview URL: `https://punter-27576plq8-nexora-apparel.vercel.app`.
+- Anonymous HTTP checks confirmed `/`, `/predictions`, `/fixtures`, and `/performance` return HTTP 200 without sign-in.
+- The read-only public pages render correctly. The current Preview database has no live fixtures/model forecasts yet, so the dashboard correctly displays an empty-state rather than fabricated picks.
+- The public fixture GET API was still applying an owner-session guard at the route handler despite the proxy allowing it. Removed that guard from GET only; the fixture-ingestion POST remains owner-protected. This correction is committed as `db9331fd3b669c1667e3cf3ccc69107a14d9f954` and requires the next CI/deployment verification.
+- Anonymous POST to prediction generation remains HTTP 405 for GET requests; this confirms only that the route is POST-only. Explicit anonymous POST authorization testing is still required.
+- Two older Vercel ERROR records inspected during quota investigation were unrelated to quota: one was a missing app-directory configuration on the default branch, the other a TypeScript `stableId` error. Neither was blindly redeployed.
+- Production has not been promoted or modified.
