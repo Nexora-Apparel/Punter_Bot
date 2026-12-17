@@ -10,7 +10,7 @@ function makeState(): Record<string, CompetitionStrength> {
       drawRate: 0.26,
       matchesEffective: 30,
       teams: {
-        "home fc": {
+        home: {
           homeAttack: 1,
           homeDefence: 1,
           homeGamesEffective: 5,
@@ -80,7 +80,7 @@ describe("online historical model updates", () => {
     }, "2026-10-12");
 
     expect(state.england.matchesEffective).toBeCloseTo(16, 8);
-    expect(state.england.teams["home fc"].homeGamesEffective).toBeCloseTo(3.5, 8);
+    expect(state.england.teams.home.homeGamesEffective).toBeCloseTo(3.5, 8);
     expect(state.england.leagueHomeGoals).toBeGreaterThan(1.3);
     expect(state.england.leagueAwayGoals).toBeLessThan(1.3);
   });
