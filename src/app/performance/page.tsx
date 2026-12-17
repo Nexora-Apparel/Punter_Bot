@@ -29,7 +29,7 @@ export default async function PerformancePage() {
         </article>)}
         {rows.length===0?<article className="module-card"><h3>No settled predictions yet</h3><p>Performance metrics will appear after forecasts and verified full-time results have both been recorded.</p></article>:null}
       </section>
-      <footer><span>PUNTER AI · PUBLIC PERFORMANCE</span><span>Live metrics are not a guarantee of future accuracy.</span></footer>
+      <footer><span>PUNTER AI · PUBLIC PERFORMANCE</span><span>Live metrics are not a guarantee of future accuracy. <a href="https://sportscore.com" target="_blank" rel="dofollow">Powered by SportScore</a>.</span></footer>
     </main>
   );
 }
