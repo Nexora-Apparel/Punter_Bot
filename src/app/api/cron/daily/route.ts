@@ -29,6 +29,7 @@ export async function GET(request: Request) {
   }
 
   try {
+    const modelRefresh = await refreshPreviewModelFromSeed();
     const dateParts = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
     }).formatToParts(new Date());
@@ -46,9 +47,7 @@ export async function GET(request: Request) {
     let settlement: Awaited<ReturnType<typeof settlePendingPredictions>> | null = null;
     let onlineLearning: Awaited<ReturnType<typeof updateModelFromNewResults>> | null = null;
     let predictionError: string | null = null;
-    let modelRefresh = false;
     try {
-      modelRefresh = await refreshPreviewModelFromSeed();
       await loadLatestHistoricalModel();
       settlement = await settlePendingPredictions();
       onlineLearning = await updateModelFromNewResults();

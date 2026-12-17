@@ -26,7 +26,7 @@ export async function loadLatestHistoricalModel(): Promise<LoadedHistoricalModel
     version: modelVersions.version,
     configuration: modelVersions.configuration,
     validationSummary: modelVersions.validationSummary
-  }).from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
+  }).from(modelVersions).orderBy(desc(modelVersions.createdAt), desc(modelVersions.id)).limit(1);
 
   if (!model) {
     await seedPreviewModelIfEmpty();

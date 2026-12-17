@@ -44,6 +44,7 @@ type SeedArtifact = {
   modelState: Record<string, SeedCompetition>;
   validationSummary?: Record<string, unknown>;
   holdoutSummary?: Record<string, unknown>;
+  sourceMerge?: Record<string, unknown>;
 };
 
 const PREVIEW_MARKER = "punter_preview_branch_probe";
@@ -117,7 +118,7 @@ function configurationForSeed(artifact: SeedArtifact, fingerprint: string): Reco
     baseAwayGoals: artifact.summary.baseAwayGoals,
     bttsCalibration: artifact.summary.bttsCalibration,
     bttsPublicationApproved: artifact.summary.bttsPublicationApproved === true,
-    sourceMerge: artifact.summary.sourceMerge,
+    sourceMerge: artifact.sourceMerge ?? artifact.summary.sourceMerge,
     validationSummary: artifact.validationSummary ?? null,
     holdoutSummary: artifact.holdoutSummary ?? artifact.summary.metrics ?? null,
     seedFingerprint: fingerprint,
@@ -204,6 +205,7 @@ export async function seedPreviewModelIfEmpty(): Promise<boolean> {
       configuration: configurationForSeed(artifact, fingerprint),
       validationSummary: artifact.validationSummary ?? null
     }).returning({ id: modelVersions.id });
+    if (!version) throw new Error("Unable to create initial Preview model version.");
 
     const trainedThrough = new Date(artifact.summary.trainedThrough + "T23:59:59.000Z");
     const snapshots = competitionNames.map((competition) => ({
@@ -231,7 +233,7 @@ export async function seedPreviewModelIfEmpty(): Promise<boolean> {
         trainingRows: artifact.summary.trainingRows,
         competitionCount: competitionNames.length,
         teamCount: teamValues.length,
-        sourceMerge: artifact.summary.sourceMerge,
+        sourceMerge: artifact.sourceMerge ?? artifact.summary.sourceMerge,
         seedFingerprint: fingerprint
       }
     });
