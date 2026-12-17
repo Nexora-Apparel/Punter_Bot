@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveActualOutcome } from "./settlement";
+import { resolveActualOutcome } from "./settlement-domain";
 
 describe("prediction settlement", () => {
   it("settles 1X2 scores", () => {
