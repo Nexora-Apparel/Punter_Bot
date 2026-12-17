@@ -15,6 +15,19 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("english-football-league-two", "england")).toBe("england-division-4");
   });
 
+  it("maps newly audited historical competitions to their exact trained source keys", () => {
+    expect(competitionModelKey("costa-rica-primera-division", "costa-rica")).toBe("costa-rica");
+    expect(competitionModelKey("guatemala-liga-nacional", "guatemala")).toBe("guatemala");
+    expect(competitionModelKey("english-football-league-cup", "england")).toBe("england-efl-cup");
+  });
+
+  it("keeps unsupported youth, women, regional and international cup competitions isolated", () => {
+    expect(competitionModelKey("leinster-senior-league", "ireland")).toBe("ireland::leinster-senior-league");
+    expect(competitionModelKey("israel-youth-league", "israel")).toBe("israel::israel-youth-league");
+    expect(competitionModelKey("malta-womens-division-1", "malta")).toBe("malta::malta-womens-division-1");
+    expect(competitionModelKey("premier-league-international-cup", "england")).toBe("england::premier-league-international-cup");
+  });
+
   it("maps second divisions to distinct states instead of mixing them with top flights", () => {
     expect(competitionModelKey("2-bundesliga", "germany")).toBe("germany-2");
     expect(competitionModelKey("serie-b", "italy")).toBe("italy-2");

@@ -14,6 +14,9 @@ const DIRECT_COMPETITION_KEYS: Record<string, string> = {
 const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   england: {
     "english-premier-league": "england",
+    "english-football-league-cup": "england-efl-cup",
+    "english-league-cup": "england-efl-cup",
+    "efl-cup": "england-efl-cup",
     "premier-league": "england",
     "english-football-league-championship": "england-division-2",
     championship: "england-division-2",
@@ -95,6 +98,14 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "super-lig": "turkey",
     "turkish-first-league": "turkey-2",
     "1-lig": "turkey-2"
+  },
+  "costa-rica": {
+    "costa-rica-primera-division": "costa-rica",
+    "primera-division": "costa-rica"
+  },
+  guatemala: {
+    "guatemala-liga-nacional": "guatemala",
+    "liga-nacional": "guatemala"
   },
   israel: {
     "israeli-premier-league": "israel",
