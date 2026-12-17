@@ -1003,3 +1003,40 @@ Create the minimal application skeleton and test configuration only after select
 - English EFL Cup 2023/24 and 2024/25: 92 teams and 93 matches per season. This is a candidate for the English League Cup identity, subject to canonical competition mapping and provenance reconciliation.
 - The inspected OpenFootball trees did not expose a Guatemala Liga Nacional dataset or a Premier League International Cup dataset. No equivalent dataset was inferred from neighbouring competitions.
 - These are repository-declared season totals, not counts independently reconciled against PUNTER's archive. No data was imported. Before use, parser acceptance must distinguish awarded results, extra time/penalties, missing scores, postponements and incomplete seasons, and then reconcile team/competition identities.
+
+
+## 2026-12-17 — Competition isolation, seed refresh and publication gates
+
+### Historical source integrity correction
+- Found a competition-key defect in `scripts/merge-historical-sources.py`: English cup filenames without numbered division prefixes, plus cup files in OpenFootball Europe, World and South America, were being assigned to country league keys.
+- Fixed the mapper to derive separate season-stable cup keys and added in-script mapping assertions. The historical acquisition workflow completed successfully on run `50159872335`.
+- The rebuilt archive reconciled 1,411,353 accepted source rows into 1,389,574 unique fixtures; 21,624 duplicate source rows were collapsed and 77 conflicting fixture identities quarantined.
+- Exactly 2,646 accepted cup results were moved out of country league keys across 20 cup keys. This includes 495 EFL Cup and 864 FA Cup results that had previously contaminated the England top-division key.
+
+### Refreshed historical seed
+- Updated `data/model-state-seed.json`: 1,389,574 training results, 269 competition states, 17,353 team states, baseline cutoff 2026-10-12.
+- Historical source coverage now includes Costa Rica (6,448 merged results, 26 seasons), Guatemala (5,729, 26 seasons), and English EFL Cup (495 results, 2018/19–2024/25). The model seed has separate states for `costa-rica`, `guatemala`, and `england-efl-cup`.
+- Team-history gate audit: Costa Rica 31/31 teams and Guatemala 35/35 teams have at least three effective home and away games. EFL Cup has 101 teams but only 12 meet that venue-history gate; the remaining teams must stay unqualified.
+- Four requested competitions remain unsupported by exact historical coverage: Ireland Leinster Senior League, Israel Youth League, Malta Women's Division 1, and Premier League International Cup. Adjacent senior men's leagues/cups are not substituted for them. Earlier OpenFootball tree findings about Guatemala being absent from those specific repositories remain true; the broader Schochastics archive supplies the Guatemala history.
+
+### Model validation (untouched 2024–25 holdout)
+- Ensemble 1X2 accuracy: 51.03% over 93,212 matches; Brier 0.5939; log loss 0.9943.
+- Selective ensemble 1X2 at confidence >=0.70: 82.63% accuracy on 5.95% coverage (5,549 selections). This is a narrow high-confidence subset, not overall system accuracy.
+- Over 1.5 accuracy 71.69%; Over 2.5 accuracy 59.01%; Over 3.5 accuracy 72.73%.
+- BTTS holdout ECE is 0.0377 and >=0.70-confidence BTTS accuracy is only 62.56%; BTTS remains visible as a watchlist/calibration-required market and is not publishable unless a future artifact explicitly sets `bttsPublicationApproved=true`.
+
+### Competition identity and online learning safeguards
+- Added exact provider-to-model mappings for Costa Rica Primera División, Guatemala Liga Nacional and English Football League Cup. The four unsupported competition identities intentionally remain isolated and unmapped.
+- Existing SportScore competition aliases are now reconciled when a corrected model key becomes available; fixtures tied to the old competition identity are reassigned to the validated competition row during ingestion.
+- Online learning now refuses to initialize a competition from generic pseudo-history. Results without an existing trained competition snapshot are counted as `resultsSkippedMissingModelState` and remain eligible for later replay after a validated seed is installed.
+- BTTS publication now requires an explicit approval flag in the stored model artifact; calibration alone is not sufficient.
+
+### Preview model refresh architecture
+- Added a SHA-256 fingerprinted, immutable model-seed refresh path, guarded by the Preview-only `punter_preview_branch_probe` marker. It creates a new model version and 269 competition snapshots without bulk-importing historical fixtures or rewriting all team rows.
+- The daily Preview cron now checks and refreshes the model seed before fixture ingestion; then it ingests fixtures, replays post-cutoff results against the new version, and generates the daily slate. Production has no Preview marker and is not eligible for this refresh path.
+- The current Neon Preview database has not yet been refreshed by this new code. This requires deploying the latest commit and allowing the protected daily cron to run. No Neon writes were performed as part of this repository-side work.
+
+### Verification and deployment gate
+- Latest code commit: `e6645fc8c172c7eb3f534a52207fbf47612f3c9e`.
+- GitHub Actions push CI run `50161770937` passed dependency audit (0 vulnerabilities), lint, TypeScript, unit tests and production build.
+- Vercel Preview deployment remains blocked by the team's free API-deployment quota (>100/day), with the platform returning HTTP 402 and a retry-after of 86,400 seconds. No deployment was created for this commit; previous READY previews do not include these changes. Production was not touched.
