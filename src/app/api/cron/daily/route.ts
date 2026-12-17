@@ -3,6 +3,7 @@ import { SportScoreProvider } from "@/lib/providers/sportScore/provider";
 import { ingestSportScorePage } from "@/lib/ingestion/sportScore";
 import { generateDailyPredictions } from "@/lib/predictions/generate-daily";
 import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
+import { refreshPreviewModelFromSeed } from "@/lib/model/seed-preview";
 import { updateModelFromNewResults } from "@/lib/model/online-update";
 import { settlePendingPredictions } from "@/lib/learning/settlement";
 
@@ -45,7 +46,9 @@ export async function GET(request: Request) {
     let settlement: Awaited<ReturnType<typeof settlePendingPredictions>> | null = null;
     let onlineLearning: Awaited<ReturnType<typeof updateModelFromNewResults>> | null = null;
     let predictionError: string | null = null;
+    let modelRefresh = false;
     try {
+      modelRefresh = await refreshPreviewModelFromSeed();
       await loadLatestHistoricalModel();
       settlement = await settlePendingPredictions();
       onlineLearning = await updateModelFromNewResults();
@@ -62,6 +65,7 @@ export async function GET(request: Request) {
       ingestion,
       settlement,
       onlineLearning,
+      modelRefresh,
       predictionGeneration,
       predictionError,
       providerWarnings: provider.getLastNotices()

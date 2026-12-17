@@ -60,7 +60,8 @@ export async function loadLatestHistoricalModel(): Promise<LoadedHistoricalModel
   }
 
   const configuredTrainingDate = typeof config.trainedThrough === "string" ? config.trainedThrough : "";
-  const validationSummary = (model.validationSummary ?? undefined) as Record<string, unknown> | undefined;
+  const validationSummary = (config.validationSummary ?? model.validationSummary ?? undefined) as Record<string, unknown> | undefined;
+  const holdoutSummary = (config.holdoutSummary ?? undefined) as Record<string, unknown> | undefined;
   const artifact: HistoricalModelArtifact = {
     summary: {
       model: model.version,
@@ -74,7 +75,7 @@ export async function loadLatestHistoricalModel(): Promise<LoadedHistoricalModel
     },
     modelState,
     validationSummary,
-    holdoutSummary: validationSummary?.holdout as Record<string, unknown> | undefined,
+    holdoutSummary,
     sourceMerge: config.sourceMerge as Record<string, unknown> | undefined
   };
 
