@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, sources, teams } from "@/lib/db/schema";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
-import { SportScoreProvider } from "@/lib/providers/sportScore/provider";
-import { ingestSportScorePage } from "@/lib/ingestion/sportScore";
 import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { getOwnerSession } from "@/lib/auth/guard";
 
@@ -19,7 +17,7 @@ export async function GET() {
 
   const now = new Date();
   const timezone = "Africa/Lagos";
-  const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const { localDate, startUtc, endUtc } = getLagosDayWindow(now);
 
   try {
     const db = getDatabase();
@@ -37,8 +35,9 @@ export async function GET() {
       .innerJoin(teams, eq(fixtures.homeTeamId, teams.id))
       .innerJoin(sql`teams as away_team`, sql`${fixtures.awayTeamId} = away_team.id`)
       .where(and(
-        gt(fixtures.kickoffAt, now),
-        sql`(${fixtures.kickoffAt} at time zone ${timezone})::date = ${localDate}::date`
+        gte(fixtures.kickoffAt, startUtc),
+        lt(fixtures.kickoffAt, endUtc),
+        gt(fixtures.kickoffAt, now)
       ))
       .orderBy(asc(fixtures.kickoffAt))
       .limit(2000);
