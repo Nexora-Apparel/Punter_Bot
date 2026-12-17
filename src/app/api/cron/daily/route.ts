@@ -23,11 +23,7 @@ export async function GET(request: Request) {
   if (!secret) {
     return NextResponse.json({ service: "punter-ai", status: "locked", reason: "cron_secret_not_configured" }, { status: 503 });
   }
-  const previewToken = new URL(request.url).searchParams.get("previewToken");
-  const previewTokenAllowed = process.env.VERCEL_ENV === "preview" &&
-    Boolean(process.env.PREVIEW_CRON_QUERY_TOKEN) &&
-    previewToken === process.env.PREVIEW_CRON_QUERY_TOKEN;
-  if (request.headers.get("authorization") !== "Bearer " + secret && !previewTokenAllowed) {
+  if (request.headers.get("authorization") !== "Bearer " + secret) {
     return NextResponse.json({ service: "punter-ai", status: "unauthorized" }, { status: 401 });
   }
 
