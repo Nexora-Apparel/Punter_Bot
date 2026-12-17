@@ -9,7 +9,7 @@ import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { getOwnerSession } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export const maxDuration = 60;
 
 export async function GET() {
