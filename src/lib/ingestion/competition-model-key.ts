@@ -111,6 +111,88 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "premier-division": "ireland",
     "league-of-ireland-first-division": "ireland-republic",
     "first-division": "ireland-republic"
+  },
+  argentina: {
+    "argentine-primera-division": "argentina",
+    "liga-profesional": "argentina",
+    "primera-division": "argentina"
+  },
+  brazil: {
+    "brazilian-serie-a": "brazil",
+    brasileirao: "brazil",
+    "serie-a": "brazil"
+  },
+  mexico: {
+    "mexican-liga-mx": "mexico",
+    "liga-mx": "mexico"
+  },
+  japan: {
+    "japanese-j1-league": "japan",
+    "j1-league": "japan"
+  },
+  australia: {
+    "australian-a-league": "australia",
+    "a-league": "australia"
+  },
+  "south-africa": {
+    "south-african-premier-division": "south-africa",
+    "premier-soccer-league": "south-africa"
+  },
+  ghana: {
+    "ghana-premier-league": "ghana"
+  },
+  "saudi-arabia": {
+    "saudi-pro-league": "saudi-arabia",
+    "saudi-professional-league": "saudi-arabia"
+  },
+  scotland: {
+    "scottish-premiership": "scotland",
+    premiership: "scotland"
+  },
+  belgium: {
+    "belgian-pro-league": "belgium",
+    "jupiler-pro-league": "belgium"
+  },
+  austria: {
+    "austrian-bundesliga": "austria",
+    bundesliga: "austria"
+  },
+  greece: {
+    "greek-super-league": "greece",
+    "super-league-1": "greece"
+  },
+  romania: {
+    "romanian-liga-i": "romania",
+    "liga-i": "romania"
+  },
+  croatia: {
+    "croatian-first-football-league": "croatia",
+    "hnl-prva-liga": "croatia"
+  },
+  serbia: {
+    "serbian-superliga": "serbia",
+    "superliga": "serbia"
+  },
+  ukraine: {
+    "ukrainian-premier-league": "ukraine",
+    "premier-league": "ukraine"
+  },
+  egypt: {
+    "egyptian-premier-league": "egypt"
+  },
+  morocco: {
+    "botola-pro": "morocco",
+    "botola-pro-1": "morocco"
+  },
+  kenya: {
+    "kenyan-premier-league": "kenya"
+  },
+  uganda: {
+    "uganda-premier-league": "uganda"
+  },
+  cameroon: {
+    "elite-one": "cameroon",
+    "elite-1": "cameroon"
   }
 };
 
