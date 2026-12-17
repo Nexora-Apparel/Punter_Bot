@@ -86,21 +86,22 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
       });
 
       async function getCompetition(fixture: ProviderFixture, raw: SportScoreMatch): Promise<{ id: number; canonicalName: string }> {
+        const canonicalName = competitionModelKey(fixture.competitionExternalId, raw.country_slug);
+        const countryCode = raw.country_slug ? COUNTRY_CODES[raw.country_slug.toLowerCase()] ?? null : null;
         const [alias] = await tx.select({
           competitionId: competitionAliases.competitionId
         }).from(competitionAliases).where(and(
           eq(competitionAliases.sourceCode, SOURCE_CODE),
           eq(competitionAliases.externalCompetitionId, fixture.competitionExternalId)
         )).limit(1);
+
         if (alias) {
           const [existing] = await tx.select({
             id: competitions.id, canonicalName: competitions.canonicalName
           }).from(competitions).where(eq(competitions.id, alias.competitionId)).limit(1);
-          if (existing) return existing;
+          if (existing?.canonicalName === canonicalName) return existing;
         }
 
-        const canonicalName = competitionModelKey(fixture.competitionExternalId, raw.country_slug);
-        const countryCode = raw.country_slug ? COUNTRY_CODES[raw.country_slug.toLowerCase()] ?? null : null;
         let [competition] = await tx.select({
           id: competitions.id, canonicalName: competitions.canonicalName
         }).from(competitions).where(eq(competitions.canonicalName, canonicalName)).limit(1);
@@ -115,12 +116,30 @@ export async function ingestSportScorePage(page: ProviderPage<ProviderFixture>):
           }).from(competitions).where(eq(competitions.canonicalName, canonicalName)).limit(1))[0];
         }
         if (!competition) throw new Error("Unable to resolve competition " + fixture.competitionExternalId + ".");
-        await tx.insert(competitionAliases).values({
-          sourceCode: SOURCE_CODE,
-          externalCompetitionId: fixture.competitionExternalId,
-          sourceName: fixture.competitionName,
-          competitionId: competition.id
-        }).onConflictDoNothing();
+
+        if (alias) {
+          if (alias.competitionId !== competition.id) {
+            // A corrected historical key must also move existing canonical
+            // fixtures; otherwise later result learning would keep using the
+            // obsolete competition identity.
+            await tx.update(fixtures).set({ competitionId: competition.id })
+              .where(eq(fixtures.competitionId, alias.competitionId));
+          }
+          await tx.update(competitionAliases).set({
+            sourceName: fixture.competitionName,
+            competitionId: competition.id
+          }).where(and(
+            eq(competitionAliases.sourceCode, SOURCE_CODE),
+            eq(competitionAliases.externalCompetitionId, fixture.competitionExternalId)
+          ));
+        } else {
+          await tx.insert(competitionAliases).values({
+            sourceCode: SOURCE_CODE,
+            externalCompetitionId: fixture.competitionExternalId,
+            sourceName: fixture.competitionName,
+            competitionId: competition.id
+          }).onConflictDoNothing();
+        }
         return competition;
       }
 
