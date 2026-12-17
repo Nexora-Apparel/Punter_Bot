@@ -13,10 +13,7 @@ import {
 import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
 import type { CompetitionStrength, TeamStrength } from "@/lib/domain/predictor";
 
-type OnlineTeam = TeamStrength & {
-  homeLastDate?: string;
-  awayLastDate?: string;
-};
+type OnlineTeam = TeamStrength & { lastDate?: string };
 
 type OnlineCompetition = Omit<CompetitionStrength, "teams"> & {
   teams: Record<string, OnlineTeam>;
@@ -93,8 +90,7 @@ function defaultTeam(date: string): OnlineTeam {
     awayDefence: 1,
     awayGamesEffective: 0,
     eloRating: 1500,
-    homeLastDate: date,
-    awayLastDate: date
+    lastDate: date
   };
 }
 
@@ -131,7 +127,7 @@ export function applyOnlineResultToModelState(
   }
 
   const matchDate = result.kickoffAt.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)) throw new RangeError("Online result kickoff date is invalid.");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(matchDate)) throw new RangeError("Online result kickoff date is invalid.");
 
   const competition = (modelState[competitionKey] as OnlineCompetition | undefined) ?? defaultCompetition(baselineDate);
   const oldLeagueHome = Math.max(0.1, competition.leagueHomeGoals);
@@ -145,53 +141,67 @@ export function applyOnlineResultToModelState(
 
   const homeTeam = competition.teams[homeKey] ?? defaultTeam(baselineDate);
   const awayTeam = competition.teams[awayKey] ?? defaultTeam(baselineDate);
+  const homeTeamDecay = decayFactor(homeTeam.lastDate ?? baselineDate, matchDate);
+  const awayTeamDecay = decayFactor(awayTeam.lastDate ?? baselineDate, matchDate);
 
-  const homeGames = Math.max(0, homeTeam.homeGamesEffective);
-  const homeDecay = decayFactor(homeTeam.homeLastDate ?? baselineDate, matchDate);
-  const homeGoalsFor = recoveredTotal(homeTeam.homeAttack, oldLeagueHome, homeGames) * homeDecay;
-  const homeGoalsAgainst = recoveredTotal(homeTeam.homeDefence, oldLeagueAway, homeGames) * homeDecay;
-  const decayedHomeGames = homeGames * homeDecay;
+  const homeHomeGames = Math.max(0, homeTeam.homeGamesEffective) * homeTeamDecay;
+  const homeHomeFor = recoveredTotal(homeTeam.homeAttack, oldLeagueHome, homeTeam.homeGamesEffective) * homeTeamDecay;
+  const homeHomeAgainst = recoveredTotal(homeTeam.homeDefence, oldLeagueAway, homeTeam.homeGamesEffective) * homeTeamDecay;
+  const homeAwayGames = Math.max(0, homeTeam.awayGamesEffective) * homeTeamDecay;
+  const homeAwayFor = recoveredTotal(homeTeam.awayAttack, oldLeagueAway, homeTeam.awayGamesEffective) * homeTeamDecay;
+  const homeAwayAgainst = recoveredTotal(homeTeam.awayDefence, oldLeagueHome, homeTeam.awayGamesEffective) * homeTeamDecay;
 
-  const awayGames = Math.max(0, awayTeam.awayGamesEffective);
-  const awayDecay = decayFactor(awayTeam.awayLastDate ?? baselineDate, matchDate);
-  const awayGoalsFor = recoveredTotal(awayTeam.awayAttack, oldLeagueAway, awayGames) * awayDecay;
-  const awayGoalsAgainst = recoveredTotal(awayTeam.awayDefence, oldLeagueHome, awayGames) * awayDecay;
-  const decayedAwayGames = awayGames * awayDecay;
+  const awayHomeGames = Math.max(0, awayTeam.homeGamesEffective) * awayTeamDecay;
+  const awayHomeFor = recoveredTotal(awayTeam.homeAttack, oldLeagueHome, awayTeam.homeGamesEffective) * awayTeamDecay;
+  const awayHomeAgainst = recoveredTotal(awayTeam.homeDefence, oldLeagueAway, awayTeam.homeGamesEffective) * awayTeamDecay;
+  const awayAwayGames = Math.max(0, awayTeam.awayGamesEffective) * awayTeamDecay;
+  const awayAwayFor = recoveredTotal(awayTeam.awayAttack, oldLeagueAway, awayTeam.awayGamesEffective) * awayTeamDecay;
+  const awayAwayAgainst = recoveredTotal(awayTeam.awayDefence, oldLeagueHome, awayTeam.awayGamesEffective) * awayTeamDecay;
 
   const newMatches = decayedMatches + 1;
-  const newHomeLeague = (decayedHomeTotal + result.homeGoals) / newMatches;
-  const newAwayLeague = (decayedAwayTotal + result.awayGoals) / newMatches;
+  const newLeagueHome = (decayedHomeTotal + result.homeGoals) / newMatches;
+  const newLeagueAway = (decayedAwayTotal + result.awayGoals) / newMatches;
   const isDraw = result.homeGoals === result.awayGoals;
   const newDrawRate = (decayedDrawTotal + (isDraw ? 1 : 0)) / newMatches;
 
-  const newHomeGames = decayedHomeGames + 1;
-  const newAwayGames = decayedAwayGames + 1;
+  const newHomeHomeGames = homeHomeGames + 1;
+  const newAwayAwayGames = awayAwayGames + 1;
   const homeRatingBefore = homeTeam.eloRating;
   const awayRatingBefore = awayTeam.eloRating;
   const expectedHomeWin = 1 / (1 + 10 ** ((awayRatingBefore - homeRatingBefore) / 400));
   const actualHomeResult = result.homeGoals > result.awayGoals ? 1 : isDraw ? 0.5 : 0;
   const eloDelta = ELO_K * (actualHomeResult - expectedHomeWin);
 
-  competition.leagueHomeGoals = newHomeLeague;
-  competition.leagueAwayGoals = newAwayLeague;
+  competition.leagueHomeGoals = newLeagueHome;
+  competition.leagueAwayGoals = newLeagueAway;
   competition.drawRate = newDrawRate;
   competition.matchesEffective = newMatches;
   competition.lastUpdatedDate = matchDate;
 
-  homeTeam.homeAttack = ((homeGoalsFor + result.homeGoals + SHRINK_GAMES * newHomeLeague) /
-    (newHomeGames + SHRINK_GAMES)) / Math.max(newHomeLeague, 0.1);
-  homeTeam.homeDefence = ((homeGoalsAgainst + result.awayGoals + SHRINK_GAMES * newAwayLeague) /
-    (newHomeGames + SHRINK_GAMES)) / Math.max(newAwayLeague, 0.1);
-  homeTeam.homeGamesEffective = newHomeGames;
-  homeTeam.homeLastDate = matchDate;
+  homeTeam.homeAttack = ((homeHomeFor + result.homeGoals + SHRINK_GAMES * newLeagueHome) /
+    (newHomeHomeGames + SHRINK_GAMES)) / Math.max(newLeagueHome, 0.1);
+  homeTeam.homeDefence = ((homeHomeAgainst + result.awayGoals + SHRINK_GAMES * newLeagueAway) /
+    (newHomeHomeGames + SHRINK_GAMES)) / Math.max(newLeagueAway, 0.1);
+  homeTeam.homeGamesEffective = newHomeHomeGames;
+  homeTeam.awayAttack = ((homeAwayFor + SHRINK_GAMES * newLeagueAway) /
+    (homeAwayGames + SHRINK_GAMES)) / Math.max(newLeagueAway, 0.1);
+  homeTeam.awayDefence = ((homeAwayAgainst + SHRINK_GAMES * newLeagueHome) /
+    (homeAwayGames + SHRINK_GAMES)) / Math.max(newLeagueHome, 0.1);
+  homeTeam.awayGamesEffective = homeAwayGames;
+  homeTeam.lastDate = matchDate;
   homeTeam.eloRating = homeRatingBefore + eloDelta;
 
-  awayTeam.awayAttack = ((awayGoalsFor + result.awayGoals + SHRINK_GAMES * newAwayLeague) /
-    (newAwayGames + SHRINK_GAMES)) / Math.max(newAwayLeague, 0.1);
-  awayTeam.awayDefence = ((awayGoalsAgainst + result.homeGoals + SHRINK_GAMES * newHomeLeague) /
-    (newAwayGames + SHRINK_GAMES)) / Math.max(newHomeLeague, 0.1);
-  awayTeam.awayGamesEffective = newAwayGames;
-  awayTeam.awayLastDate = matchDate;
+  awayTeam.homeAttack = ((awayHomeFor + SHRINK_GAMES * newLeagueHome) /
+    (awayHomeGames + SHRINK_GAMES)) / Math.max(newLeagueHome, 0.1);
+  awayTeam.homeDefence = ((awayHomeAgainst + SHRINK_GAMES * newLeagueAway) /
+    (awayHomeGames + SHRINK_GAMES)) / Math.max(newLeagueAway, 0.1);
+  awayTeam.homeGamesEffective = awayHomeGames;
+  awayTeam.awayAttack = ((awayAwayFor + result.awayGoals + SHRINK_GAMES * newLeagueAway) /
+    (newAwayAwayGames + SHRINK_GAMES)) / Math.max(newLeagueAway, 0.1);
+  awayTeam.awayDefence = ((awayAwayAgainst + result.homeGoals + SHRINK_GAMES * newLeagueHome) /
+    (newAwayAwayGames + SHRINK_GAMES)) / Math.max(newLeagueHome, 0.1);
+  awayTeam.awayGamesEffective = newAwayAwayGames;
+  awayTeam.lastDate = matchDate;
   awayTeam.eloRating = awayRatingBefore - eloDelta;
 
   competition.teams[homeKey] = homeTeam;
