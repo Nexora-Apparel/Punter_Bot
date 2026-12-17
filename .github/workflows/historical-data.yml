@@ -103,6 +103,8 @@ jobs:
               "holdoutSummary": holdout["summary"]["metrics"],
               "sourceMerge": merge
           }
+          # Calibrate BTTS only on the earlier validation window; keep 2024-2025 as untouched holdout.
+          seed["summary"]["bttsCalibration"] = validation["summary"]["bttsCalibration"]
           Path("data/model-state-seed.json").write_text(json.dumps(seed, separators=(",", ":")))
           Path("data/upcoming-fixtures.json").write_text(json.dumps({"summary": fixture_summary, "fixtures": upcoming}, separators=(",", ":")))
           PY
