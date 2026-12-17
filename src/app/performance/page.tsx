@@ -1,18 +1,11 @@
 import Link from "next/link";
 import { eq, sql } from "drizzle-orm";
-import { redirect } from "next/navigation";
 import { getDatabase } from "@/lib/db";
 import { predictionOutcomes, predictions } from "@/lib/db/schema";
-import { getOwnerSession } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
 export default async function PerformancePage() {
-  const access = await getOwnerSession();
-  if (access.status === "not_configured") redirect("/setup-required");
-  if (access.status === "unauthenticated") redirect("/sign-in");
-  if (access.status === "forbidden") redirect("/access-denied");
-
   const db=getDatabase();
   const rows=await db.select({
     market:predictions.market,
@@ -36,7 +29,7 @@ export default async function PerformancePage() {
         </article>)}
         {rows.length===0?<article className="module-card"><h3>No settled predictions yet</h3><p>Performance metrics will appear after forecasts and verified full-time results have both been recorded.</p></article>:null}
       </section>
-      <footer><span>PUNTER AI · PRIVATE INSTANCE</span><span>Live metrics are not a guarantee of future accuracy.</span></footer>
+      <footer><span>PUNTER AI · PUBLIC PERFORMANCE</span><span>Live metrics are not a guarantee of future accuracy.</span></footer>
     </main>
   );
 }
