@@ -805,3 +805,12 @@ Create the minimal application skeleton and test configuration only after select
 - The latest available READY Preview build is still behind the latest application commit. Therefore online-learning, latest Preview sync changes, and guarded historical-model bootstrap are CI-verified but not yet runtime-verified.
 - Current branch CI remains green on application commit 5ad2b97f4217b56cbf316d654ff19822fd94b4c4: push run 50079774506; PR run 50079789599. All 64 tests, lint, TypeScript, dependency audit, and production build passed.
 - Day 2 priority: preserve the Preview/Production boundary, prepare the runtime verification sequence, and retry Preview deployment only after the free daily quota resets. Production remains untouched.
+
+## 2026-12-17 — Day 2 latest Preview deployment runtime checks
+
+- Fresh Preview deployment `dpl_6qVgMv6pBFBgK1cQjXywYJrozWUr` reached READY from application commit `5ad2b97f4217b56cbf316d654ff19822fd94b4c4`. Vercel build completed successfully: Next.js compilation, TypeScript, static generation, and deployment output all completed. Only non-blocking Node engine/npm configuration warnings were emitted.
+- Live `GET /api/health` returned HTTP 200 with `database=connected` and `databaseBranchProbe=preview-branch-confirmed`, confirming the deployed app is connected to the isolated Neon Preview branch.
+- Live unauthenticated `GET /api/fixtures/today` returned HTTP 401, as required by owner-only access. `GET /api/predictions/today` returned HTTP 405 because the endpoint intentionally accepts POST only. Removed temporary `/api/preview/test-ingestion` route returned HTTP 404.
+- Read-only Neon verification on Preview: marker present; 4 teams, 1 competition, 2 controlled ingestion-test fixtures/results; 0 model versions, 0 model snapshots, 0 predictions, 0 outcomes, and 0 learning events. The guarded historical bootstrap has not yet run. No Production data was touched.
+- The live sign-in page renders owner-only authentication. Its secure magic-link button is enabled after the owner email is entered; the password field is an alternative and no password was provisioned. Runtime access, model bootstrap, current-day sync, and prediction generation remain unverified until the owner completes sign-in.
+- Next steps: owner enters the configured email and requests the secure sign-in link; after the user opens it, run the Preview bootstrap and fixture sync, generate predictions, and verify stored outcomes/learning idempotency. Keep Production untouched until those gates and rolling chronological model evaluation pass.
