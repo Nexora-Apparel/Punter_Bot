@@ -5,6 +5,7 @@ import { competitions, fixtures, matchResults, predictionOutcomes, predictions a
 import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { predictFromHistoricalModel, type HistoricalForecast, type MarketForecast } from "@/lib/domain/predictor";
 import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
+import { getLagosDayWindow } from "@/lib/dates/lagos";
 
 function stripTeamScope(value: string): string {
   const separator = value.lastIndexOf("::");
@@ -48,7 +49,7 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
   const db = getDatabase();
   const homeTeams = alias(teams, "home_teams");
   const awayTeams = alias(teams, "away_teams");
-  const end = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const { startUtc, endUtc } = getLagosDayWindow(now);
 
   const rows = await db.select({
     id: fixtures.id,
@@ -64,8 +65,8 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
     .innerJoin(awayTeams, eq(fixtures.awayTeamId, awayTeams.id))
     .leftJoin(matchResults, eq(fixtures.id, matchResults.fixtureId))
     .where(and(
-      gte(fixtures.kickoffAt, now),
-      lt(fixtures.kickoffAt, end),
+      gte(fixtures.kickoffAt, startUtc),
+      lt(fixtures.kickoffAt, endUtc),
       inArray(fixtures.status, ["scheduled", "not_started"])
     ));
 
