@@ -795,3 +795,13 @@ Create the minimal application skeleton and test configuration only after select
 - New quality gate: every challenger must be trained only on data available before each prediction date, evaluated on untouched rolling chronological windows, and compared against both the existing model and simple market/base-rate baselines using Brier, log loss, calibration, accuracy, coverage, and confidence intervals. Promote only if improvement is consistent across multiple seasons and competitions, not just one aggregate.
 - Product rule: predictions below a validated confidence/coverage threshold remain watchlist or no-pick; never force 21–25 picks when the evidence does not support them. A maximum of 25 is a cap, not a target to pad.
 - Next modelling stage: build an independent feature-based challenger using only pre-match historical features (recent form with time decay, attack/defence strength, Elo difference, competition scoring/draw priors, venue splits, rest days where reliable). Compare regularized multinomial logistic regression and a small tree-based model on rolling seasons. Keep the current model as champion until the challenger wins the pre-registered gates. No live Production promotion until runtime and model-quality gates both pass.
+
+
+## 2026-12-17 — Day 2 deployment recheck
+
+- Rechecked the two most recent available Preview deployments. Both are READY and /api/health returns HTTP 200 with PostgreSQL connected and databaseBranchProbe=preview-branch-confirmed.
+- Verified unauthenticated GET /api/fixtures/today on the clean Preview deployment returns HTTP 401. This confirms the endpoint remains protected; it does not verify owner sign-in.
+- Attempted a fresh Preview deployment from latest application commit 5ad2b97f4217b56cbf316d654ff19822fd94b4c4. Vercel rejected deployment creation with HTTP 402 api-deployments-free-per-day and retryAfter=86400. No paid upgrade or Production deployment was attempted.
+- The latest available READY Preview build is still behind the latest application commit. Therefore online-learning, latest Preview sync changes, and guarded historical-model bootstrap are CI-verified but not yet runtime-verified.
+- Current branch CI remains green on application commit 5ad2b97f4217b56cbf316d654ff19822fd94b4c4: push run 50079774506; PR run 50079789599. All 64 tests, lint, TypeScript, dependency audit, and production build passed.
+- Day 2 priority: preserve the Preview/Production boundary, prepare the runtime verification sequence, and retry Preview deployment only after the free daily quota resets. Production remains untouched.
