@@ -898,7 +898,7 @@ Create the minimal application skeleton and test configuration only after select
 - Live API checks showed the unfiltered daily response can reach its 200-row cap while omitting additional live fixtures.
 - Provider now fetches `finished`, `live`, and `upcoming` statuses sequentially per UTC date, then deduplicates by external fixture ID before ingestion. This increases coverage without exceeding the provider's anonymous burst guidance.
 - Direct checks for 2026-12-15 returned 184 finished + 25 live; 2026-12-16 returned 200 finished + 26 live. The finished feed for 2026-12-16 still hit the 200-row ceiling, so completeness remains conservatively flagged where a status reaches the cap.
-- Provider unit tests were updated to assert sequential status-specific calls. GitHub CI for the latest test commit is still running; do not mark the change fully verified until it passes.
+- Provider unit tests were updated to assert sequential status-specific calls. Latest push CI run `50156725039` and PR CI run `50156738964` both completed successfully: dependency audit, lint, type check, unit tests, and production build passed.
 
 ### Temporary access path cleanup
 - The temporary Preview-only query-token invocation path was removed from the cron handler immediately after the one-time run.
