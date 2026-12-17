@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
-import { competitions, fixtures, teams } from "@/lib/db/schema";
+import { competitions, fixtures, sources, teams } from "@/lib/db/schema";
+import { getLagosDayWindow } from "@/lib/dates/lagos";
+import { SportScoreProvider } from "@/lib/providers/sportScore/provider";
+import { ingestSportScorePage } from "@/lib/ingestion/sportScore";
 import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { getOwnerSession } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET() {
   const access = await getOwnerSession();
@@ -60,5 +64,46 @@ export async function GET() {
     });
   } catch {
     return NextResponse.json({ service: "punter-ai", status: "degraded", reason: "fixture_query_failed" }, { status: 503 });
+  }
+}
+
+
+export async function POST() {
+  const access = await getOwnerSession();
+  if (access.status === "not_configured") {
+    return NextResponse.json({ service: "punter-ai", status: "locked", reason: "owner_access_not_configured" }, { status: 503 });
+  }
+  if (access.status !== "authorized") {
+    return NextResponse.json({ service: "punter-ai", status: "unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const db = getDatabase();
+    const [previewMarker] = await db.select({ id: sources.id }).from(sources)
+      .where(eq(sources.code, "punter_preview_branch_probe")).limit(1);
+    if (!previewMarker) {
+      return NextResponse.json({
+        service: "punter-ai", status: "forbidden", reason: "manual_fixture_sync_is_preview_only"
+      }, { status: 403 });
+    }
+
+    const { localDate, startUtc, endUtc } = getLagosDayWindow();
+    const provider = new SportScoreProvider();
+    const page = await provider.fetchFixtures(startUtc, endUtc);
+    const ingestion = await ingestSportScorePage(page);
+    return NextResponse.json({
+      service: "punter-ai",
+      status: ingestion.complete ? "completed" : "partial",
+      localDate,
+      requestedWindowUtc: { startUtc, endUtc },
+      ingestion,
+      providerWarnings: provider.getLastNotices()
+    });
+  } catch (error) {
+    return NextResponse.json({
+      service: "punter-ai",
+      status: "failed",
+      error: error instanceof Error ? error.message : "Preview fixture sync failed."
+    }, { status: 500 });
   }
 }
