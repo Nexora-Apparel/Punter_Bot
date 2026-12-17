@@ -883,3 +883,31 @@ Create the minimal application skeleton and test configuration only after select
 - Vercel scheduled cron is configured for `/api/cron/daily` at 05:00 UTC (06:00 WAT). The cron route requires `CRON_SECRET`; scheduled Vercel cron execution is not a substitute for a Preview bootstrap run.
 - Do not promote this Preview to Production until the live provider feed, model artifact bootstrap, generated forecast records, protected write paths, and public page output have been verified end-to-end.
 
+## 2026-12-17 — Preview bootstrap and provider coverage correction
+
+### End-to-end Preview pipeline
+- A one-time Preview-only invocation completed through the protected daily pipeline; it was run against Preview branch `br-floral-snow-av1qh1ba` only.
+- Ingestion summary: 390 fetched, 390 accepted, 0 rejected, 335 new match results inserted, 0 result conflicts. Provider completeness was marked false because one day reached the 200-row response ceiling.
+- Historical model bootstrap succeeded: one model version, 351 competition-state snapshots, baseline model `venue-split-decayed-poisson-plus-elo-neutral-v3-btts-platt`.
+- Online learning applied 337 results, with no already-applied, conflict, or missing-provenance skips. Snapshot state now reaches 2026-12-17.
+- Daily forecast generation found one eligible future fixture at invocation time, but generated zero forecasts because its competition (`guatemala::guatemala-liga-nacional`) had no trained competition state. This is a deliberate safety gate; no fallback probabilities were fabricated.
+- Preview database after the run: 388 fixtures, 337 results, 337 learning events, 1 model version, 351 model snapshots, 0 prediction rows, 0 prediction outcomes.
+- No Production database writes were performed.
+
+### SportScore daily ceiling mitigation
+- Live API checks showed the unfiltered daily response can reach its 200-row cap while omitting additional live fixtures.
+- Provider now fetches `finished`, `live`, and `upcoming` statuses sequentially per UTC date, then deduplicates by external fixture ID before ingestion. This increases coverage without exceeding the provider's anonymous burst guidance.
+- Direct checks for 2026-12-15 returned 184 finished + 25 live; 2026-12-16 returned 200 finished + 26 live. The finished feed for 2026-12-16 still hit the 200-row ceiling, so completeness remains conservatively flagged where a status reaches the cap.
+- Provider unit tests were updated to assert sequential status-specific calls. GitHub CI for the latest test commit is still running; do not mark the change fully verified until it passes.
+
+### Temporary access path cleanup
+- The temporary Preview-only query-token invocation path was removed from the cron handler immediately after the one-time run.
+- Its Preview environment variable was rotated and renamed to a retired, unused key. The latest cleanup deployment returns HTTP 401 when the retired query token is presented, confirming the path is closed.
+- The regular cron endpoint still requires the bearer header. Vercel Deployment Protection remains enabled.
+
+### Remaining quality gates
+- Verify latest provider unit tests and CI.
+- Re-run the status-split ingestion on Preview using the standard protected cron invocation path once an authenticated header-based runner is available; the earlier 390-record run used the pre-split provider.
+- Improve competition coverage from licensed historical sources before publishing forecasts for competitions with no trained state.
+- Keep 1X2 and BTTS behind their existing validation/publication gates; the historical 1X2 holdout accuracy remains approximately 50.9%.
+
