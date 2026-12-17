@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { getDatabase } from "@/lib/db";
 import { competitions, modelStateSnapshots, modelVersions } from "@/lib/db/schema";
 import type { CompetitionStrength, HistoricalModelArtifact } from "@/lib/domain/predictor";
+import { seedPreviewModelIfEmpty } from "@/lib/model/seed-preview";
 
 function normalizeCompetitionKey(value: string): string {
   return value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
@@ -20,13 +21,22 @@ export type LoadedHistoricalModel = {
 
 export async function loadLatestHistoricalModel(): Promise<LoadedHistoricalModel> {
   const db = getDatabase();
-  const [model] = await db.select({
+  let [model] = await db.select({
     id: modelVersions.id,
     version: modelVersions.version,
     configuration: modelVersions.configuration,
     validationSummary: modelVersions.validationSummary
   }).from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
 
+  if (!model) {
+    await seedPreviewModelIfEmpty();
+    [model] = await db.select({
+      id: modelVersions.id,
+      version: modelVersions.version,
+      configuration: modelVersions.configuration,
+      validationSummary: modelVersions.validationSummary
+    }).from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
+  }
   if (!model) throw new Error("No trained PUNTER AI model version is stored in the database.");
   const config = model.configuration as Record<string, unknown>;
   const snapshots = await db.select({
