@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getOwnerSession } from "@/lib/auth/guard";
 import { generateDailyPredictions } from "@/lib/predictions/generate-daily";
+import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
+import { updateModelFromNewResults } from "@/lib/model/online-update";
+import { settlePendingPredictions } from "@/lib/learning/settlement";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +16,11 @@ export async function POST() {
     return NextResponse.json({ service: "punter-ai", status: "unauthorized" }, { status: 401 });
   }
   try {
+    await loadLatestHistoricalModel();
+    const settlement = await settlePendingPredictions();
+    const onlineLearning = await updateModelFromNewResults();
     const result = await generateDailyPredictions();
-    return NextResponse.json({ service: "punter-ai", status: "completed", result });
+    return NextResponse.json({ service: "punter-ai", status: "completed", settlement, onlineLearning, result });
   } catch (error) {
     return NextResponse.json({
       service: "punter-ai", status: "failed",
