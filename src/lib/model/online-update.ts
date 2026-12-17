@@ -16,6 +16,8 @@ import { applyOnlineResultToModelState, normalizeCompetition } from "./online-up
 export { applyOnlineResultToModelState } from "./online-update-domain";
 export type { OnlineResult, OnlineUpdateDetails } from "./online-update-domain";
 
+const EVENT_TYPE = "online_model_update";
+
 export type OnlineLearningRun = {
   modelVersion: string;
   baselineTrainedThrough: string;
