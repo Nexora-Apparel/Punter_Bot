@@ -946,3 +946,19 @@ Create the minimal application skeleton and test configuration only after select
 - Commit: `fe17773e4fb5ffb5849162f8dfc4110502c66401`.
 - CI and a fresh Preview deployment are pending. No Neon SQL was run for this change; no Production database was accessed.
 - Neon policy remains: one pooled connection per instance, 0.25 CU compute, Preview-only validation, no bulk historical import, and usage checks only at meaningful milestones.
+
+
+## 2026-12-17 — Preview competition coverage audit and CI correction
+
+### Bounded Preview audit
+- Ran one read-only aggregate query against Preview branch `br-floral-snow-av1qh1ba`, bounded to the current Africa/Lagos calendar day and grouped by competition. No Production SQL was executed.
+- The current-day fixture set spans 73 competitions. Seven competitions have no snapshot for the latest model version: Costa Rica Primera División, English League Cup, Guatemala Liga Nacional, Ireland Leinster Senior League, Israel Youth League, Malta Women's Division 1, and Premier League International Cup.
+- Nine fixtures were in scheduled/not-started status at audit time, but this does not mean they were still upcoming: the public API's future-kickoff filter returned zero eligible fixtures at 21:10 WAT. Eighteen fixtures were live at the audit snapshot. Do not publish past-kickoff fixtures as upcoming picks.
+- Most competitions have a current online-learning snapshot through 2026-12-17. Two observed competitions retain the baseline snapshot cutoff 2026-10-12; this requires separate freshness review and is not proof of current team-level feature sufficiency.
+- The missing-state list is a coverage blocker, not permission to assign a global or fabricated prior. Competition/team sample sufficiency and chronological validation remain required before publication.
+
+### Indexed query CI defect and correction
+- CI for commit `e26bf9aff4449d6373b1f6c6d31feb970f65faf3` failed TypeScript after the GET query optimization because shared imports still used by the protected POST ingestion route had been removed, and the `gt` predicate import was omitted. Lint and dependency audit passed; tests/build were skipped after typecheck failed.
+- Corrected the imports and removed the now-unused GET-local date variable in commit `bcbe1d75c32b0e17e2cf6c7c7abf65acad072ab5`. The bounded UTC range filter itself is unchanged.
+- CI for the correction is pending. The prior Preview deployment at `b9c0869` predates the indexed-range query change; no claim is made that the corrected query is deployed or verified yet.
+- Neon usage protection: this audit used one bounded aggregate SQL query, with a 100-row output cap. No bulk data reads, writes, or imports were performed.
