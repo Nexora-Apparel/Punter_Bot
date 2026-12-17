@@ -130,36 +130,36 @@ function clampExpectedGoals(value: number): number {
 function oneXTwoForecast(
   probabilities: { home: number; draw: number; away: number },
   threshold: number,
-  historyAvailable: boolean
+  teamHistoryAvailable: boolean
 ): MarketForecast {
   const entries = Object.entries(probabilities) as Array<[string, number]>;
   const [selection, confidence] = entries.reduce((best, item) => item[1] > best[1] ? item : best);
-  const qualified = historyAvailable && confidence >= threshold;
+  const qualified = teamHistoryAvailable && confidence >= threshold;
   return {
     probabilities,
     selection,
     confidence,
     threshold,
     publishable: qualified,
-    status: !historyAvailable ? "insufficient_history" : qualified ? "qualified" : "watchlist"
+    status: !teamHistoryAvailable ? "insufficient_history" : qualified ? "qualified" : "watchlist"
   };
 }
 
 function binaryForecast(
   probabilities: { over: number; under: number },
   threshold: number,
-  historyAvailable: boolean
+  teamHistoryAvailable: boolean
 ): MarketForecast {
   const selection = probabilities.over >= 0.5 ? "over" : "under";
   const confidence = Math.max(probabilities.over, probabilities.under);
-  const qualified = historyAvailable && confidence >= threshold;
+  const qualified = teamHistoryAvailable && confidence >= threshold;
   return {
     probabilities,
     selection,
     confidence,
     threshold,
     publishable: qualified,
-    status: !historyAvailable ? "insufficient_history" : qualified ? "qualified" : "watchlist"
+    status: !teamHistoryAvailable ? "insufficient_history" : qualified ? "qualified" : "watchlist"
   };
 }
 
@@ -215,8 +215,8 @@ export function predictFromHistoricalModel(args: {
   const calibratedBttsNo = 1 - calibratedBttsYes;
   const bttsConfidence = Math.max(calibratedBttsYes, calibratedBttsNo);
   const bttsThreshold = calibration ? 0.7 : null;
-  const bttsQualified = Boolean(calibration) && historyAvailable && bttsConfidence >= 0.7;
-  const bttsStatus: ForecastStatus = !historyAvailable
+  const bttsQualified = Boolean(calibration) && teamHistoryAvailable && bttsConfidence >= 0.7;
+  const bttsStatus: ForecastStatus = !teamHistoryAvailable
     ? "insufficient_history"
     : !calibration
       ? "calibration_required"
