@@ -26,6 +26,7 @@ export type OnlineLearningRun = {
   resultsSkippedAlreadyApplied: number;
   resultsSkippedConflict: number;
   resultsSkippedMissingProvenance: number;
+  resultsSkippedMissingModelState: number;
   updatedThrough: string | null;
 };
 
@@ -96,7 +97,14 @@ export async function updateModelFromNewResults(now = new Date()): Promise<Onlin
     const skippedAlreadyApplied = rows.filter((row) => appliedIds.has(row.fixtureId)).length;
     const skippedConflict = rows.filter((row) => conflictIds.has(row.fixtureId)).length;
     const skippedMissingProvenance = eligible.filter((row) => !row.sourceRecordId).length;
-    const toApply = eligible.filter((row) => row.sourceRecordId !== null);
+    const skippedMissingModelState = eligible.filter((row) =>
+      row.sourceRecordId !== null && !modelState[normalizeCompetition(row.competition)]
+    ).length;
+    // Never create a pseudo-trained competition from a generic prior. Results
+    // remain eligible for learning after a validated historical snapshot is added.
+    const toApply = eligible.filter((row) =>
+      row.sourceRecordId !== null && Boolean(modelState[normalizeCompetition(row.competition)])
+    );
 
     const eventRows: Array<typeof learningEvents.$inferInsert> = [];
     const affected = new Map<string, {
@@ -168,7 +176,7 @@ export async function updateModelFromNewResults(now = new Date()): Promise<Onlin
           sourceCoverage: values.sourceCoverage
         }).where(eq(modelStateSnapshots.id, snapshot.id));
       } else {
-        await tx.insert(modelStateSnapshots).values(values).onConflictDoNothing();
+        throw new Error("Online learning cannot write a snapshot without an existing trained competition state.");
       }
     }
 
@@ -184,6 +192,7 @@ export async function updateModelFromNewResults(now = new Date()): Promise<Onlin
       resultsSkippedAlreadyApplied: skippedAlreadyApplied,
       resultsSkippedConflict: skippedConflict,
       resultsSkippedMissingProvenance: skippedMissingProvenance,
+      resultsSkippedMissingModelState: skippedMissingModelState,
       updatedThrough: affected.size > 0
         ? [...affected.values()].map((item) => item.latestDate).sort().at(-1) ?? null
         : null

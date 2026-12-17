@@ -29,9 +29,6 @@ export type OnlineUpdateDetails = {
 const HALF_LIFE_DAYS = 730;
 const SHRINK_GAMES = 5;
 const ELO_K = 20;
-const DEFAULT_HOME_GOALS = 1.3;
-const DEFAULT_AWAY_GOALS = 1.3;
-const DEFAULT_DRAW_RATE = 0.26;
 
 export function normalizeCompetition(value: string): string {
   return value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
@@ -80,16 +77,6 @@ function defaultTeam(date: string): OnlineTeam {
   };
 }
 
-function defaultCompetition(date: string): OnlineCompetition {
-  return {
-    leagueHomeGoals: DEFAULT_HOME_GOALS,
-    leagueAwayGoals: DEFAULT_AWAY_GOALS,
-    drawRate: DEFAULT_DRAW_RATE,
-    matchesEffective: 30,
-    teams: {},
-    lastUpdatedDate: date
-  };
-}
 
 /**
  * Applies one finished match to a neutral, recency-decayed Poisson/Elo state.
@@ -115,7 +102,8 @@ export function applyOnlineResultToModelState(
   const matchDate = result.kickoffAt.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(matchDate)) throw new RangeError("Online result kickoff date is invalid.");
 
-  const competition = (modelState[competitionKey] as OnlineCompetition | undefined) ?? defaultCompetition(baselineDate);
+  const competition = modelState[competitionKey] as OnlineCompetition | undefined;
+  if (!competition) throw new RangeError("No trained model state exists for this competition.");
   const oldLeagueHome = Math.max(0.1, competition.leagueHomeGoals);
   const oldLeagueAway = Math.max(0.1, competition.leagueAwayGoals);
   const oldMatches = Math.max(0, competition.matchesEffective);

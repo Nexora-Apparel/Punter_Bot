@@ -101,4 +101,17 @@ describe("online historical model updates", () => {
     expect(state.england.teams["new home"].homeGamesEffective).toBe(1);
     expect(state.england.teams["new away"].awayGamesEffective).toBe(1);
   });
+  it("rejects results for an untrained competition instead of inventing league priors", () => {
+    const state = makeState();
+    expect(() => applyOnlineResultToModelState(state, {
+      competition: "unknown competition",
+      homeTeam: "new home",
+      awayTeam: "new away",
+      homeGoals: 1,
+      awayGoals: 0,
+      kickoffAt: "2026-12-14T15:00:00.000Z"
+    }, "2026-10-12")).toThrow("No trained model state exists for this competition.");
+    expect(state).not.toHaveProperty("unknown-competition");
+  });
+
 });
