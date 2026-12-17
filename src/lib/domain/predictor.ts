@@ -28,6 +28,15 @@ export type HistoricalModelArtifact = {
     eloK?: number;
     eloHomeAdvantage?: number;
     dixonColesRho?: number;
+    bttsCalibration?: {
+      method: "platt-logit";
+      intercept: number;
+      slope: number;
+      trainingStart?: string;
+      trainingEnd?: string;
+      trainingSamples?: number;
+      trainingECE?: number;
+    };
   };
   modelState: Record<string, CompetitionStrength>;
   validationSummary?: Record<string, unknown>;
@@ -102,6 +111,16 @@ function normalizeName(value: string): string {
 function normalizeCompetition(value: string): string {
   return value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function calibrateLogitProbability(probability: number, calibration: NonNullable<HistoricalModelArtifact["summary"]["bttsCalibration"]>): number {
+  if (!Number.isFinite(calibration.intercept) || !Number.isFinite(calibration.slope) || calibration.slope <= 0) {
+    throw new RangeError("BTTS calibration parameters must be finite and the slope must be positive.");
+  }
+  const bounded = Math.max(1e-6, Math.min(1 - 1e-6, probability));
+  const logit = Math.log(bounded / (1 - bounded));
+  const calibrated = 1 / (1 + Math.exp(-(calibration.intercept + calibration.slope * logit)));
+  return Math.max(1e-9, Math.min(1 - 1e-9, calibrated));
 }
 
 function clampExpectedGoals(value: number): number {
@@ -188,6 +207,21 @@ export function predictFromHistoricalModel(args: {
     }
   );
 
+
+  const calibration = args.artifact.summary.bttsCalibration;
+  const calibratedBttsYes = calibration
+    ? calibrateLogitProbability(poisson.bttsYes, calibration)
+    : poisson.bttsYes;
+  const calibratedBttsNo = 1 - calibratedBttsYes;
+  const bttsConfidence = Math.max(calibratedBttsYes, calibratedBttsNo);
+  const bttsThreshold = calibration ? 0.7 : null;
+  const bttsQualified = Boolean(calibration) && historyAvailable && bttsConfidence >= 0.7;
+  const bttsStatus: ForecastStatus = !historyAvailable
+    ? "insufficient_history"
+    : !calibration
+      ? "calibration_required"
+      : bttsQualified ? "qualified" : "watchlist";
+
   const eloWeight = args.artifact.summary.ensembleEloWeight ?? 0.5;
   if (!Number.isFinite(eloWeight) || eloWeight < 0 || eloWeight > 1) {
     throw new RangeError("ensembleEloWeight must be finite and between 0 and 1");
@@ -212,12 +246,12 @@ export function predictFromHistoricalModel(args: {
     markets: {
       oneXTwo: oneXTwoForecast(ensemble, THRESHOLDS.oneXTwo, teamHistoryAvailable),
       btts: {
-        probabilities: { yes: poisson.bttsYes, no: poisson.bttsNo },
-        selection: poisson.bttsYes >= 0.5 ? "yes" : "no",
-        confidence: Math.max(poisson.bttsYes, poisson.bttsNo),
-        threshold: null,
-        publishable: false,
-        status: "calibration_required"
+        probabilities: { yes: calibratedBttsYes, no: calibratedBttsNo },
+        selection: calibratedBttsYes >= 0.5 ? "yes" : "no",
+        confidence: bttsConfidence,
+        threshold: bttsThreshold,
+        publishable: bttsQualified,
+        status: bttsStatus
       },
       overUnder15: binaryForecast({ over: poisson.over15, under: poisson.under15 }, THRESHOLDS.overUnder15, teamHistoryAvailable),
       overUnder25: binaryForecast({ over: poisson.over25, under: poisson.under25 }, THRESHOLDS.overUnder25, teamHistoryAvailable),
