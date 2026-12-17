@@ -89,7 +89,7 @@ export async function POST() {
 
     const { localDate, startUtc, endUtc } = getLagosDayWindow();
     const provider = new SportScoreProvider();
-    const page = await provider.fetchFixtures(startUtc, endUtc);
+    const page = await provider.fetchFixtures(startUtc.toISOString(), endUtc.toISOString());
     const ingestion = await ingestSportScorePage(page);
     return NextResponse.json({
       service: "punter-ai",
