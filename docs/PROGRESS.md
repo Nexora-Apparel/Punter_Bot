@@ -936,3 +936,13 @@ Create the minimal application skeleton and test configuration only after select
 
 ### Verification status
 - This commit contains only a public response-cache header and documentation. CI and a fresh Preview deployment are required before claiming runtime cache behavior is verified.
+
+
+## 2026-12-17 — Indexed daily fixture query bounds
+
+- Updated the public same-day fixture endpoint to derive the Africa/Lagos calendar-day UTC interval once and filter `kickoff_at` with inclusive/exclusive timestamp bounds (`>= startUtc`, `< endUtc`). This allows PostgreSQL to use the existing `fixtures_kickoff_idx` range index instead of applying a timezone/date cast to every candidate row.
+- Removed unused provider and ingestion imports from the public GET route; provider calls remain in the protected ingestion paths, not visitor page reads.
+- Kept the existing 60-second route revalidation, 60-second shared edge cache, 5-minute stale-while-revalidate window, selected columns, and 2,000-row hard query cap. Forecast selection and the 25-match display policy are unchanged.
+- Commit: `fe17773e4fb5ffb5849162f8dfc4110502c66401`.
+- CI and a fresh Preview deployment are pending. No Neon SQL was run for this change; no Production database was accessed.
+- Neon policy remains: one pooled connection per instance, 0.25 CU compute, Preview-only validation, no bulk historical import, and usage checks only at meaningful milestones.
