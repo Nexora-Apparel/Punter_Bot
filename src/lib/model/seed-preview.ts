@@ -165,6 +165,7 @@ export async function seedPreviewModelIfEmpty(): Promise<boolean> {
         baseHomeGoals: artifact.summary.baseHomeGoals,
         baseAwayGoals: artifact.summary.baseAwayGoals,
         bttsCalibration: artifact.summary.bttsCalibration,
+        bttsPublicationApproved: artifact.summary.bttsPublicationApproved === true,
         sourceMerge: artifact.summary.sourceMerge
       },
       validationSummary: artifact.summary.metrics ?? null

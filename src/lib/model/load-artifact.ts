@@ -69,6 +69,7 @@ export async function loadLatestHistoricalModel(): Promise<LoadedHistoricalModel
       eloK: numericConfig(config, "eloK", 20),
       eloHomeAdvantage: numericConfig(config, "eloHomeAdvantage", 0),
       dixonColesRho: numericConfig(config, "dixonColesRho", 0),
+      bttsPublicationApproved: config.bttsPublicationApproved === true,
       bttsCalibration: config.bttsCalibration as HistoricalModelArtifact["summary"]["bttsCalibration"]
     },
     modelState,

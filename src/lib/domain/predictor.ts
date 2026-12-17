@@ -28,6 +28,7 @@ export type HistoricalModelArtifact = {
     eloK?: number;
     eloHomeAdvantage?: number;
     dixonColesRho?: number;
+    bttsPublicationApproved?: boolean;
     bttsCalibration?: {
       method: "platt-logit";
       intercept: number;
@@ -214,11 +215,12 @@ export function predictFromHistoricalModel(args: {
     : poisson.bttsYes;
   const calibratedBttsNo = 1 - calibratedBttsYes;
   const bttsConfidence = Math.max(calibratedBttsYes, calibratedBttsNo);
-  const bttsThreshold = calibration ? 0.7 : null;
-  const bttsQualified = Boolean(calibration) && teamHistoryAvailable && bttsConfidence >= 0.7;
+  const bttsPublicationApproved = Boolean(calibration) && args.artifact.summary.bttsPublicationApproved === true;
+  const bttsThreshold = bttsPublicationApproved ? 0.7 : null;
+  const bttsQualified = bttsPublicationApproved && teamHistoryAvailable && bttsConfidence >= 0.7;
   const bttsStatus: ForecastStatus = !teamHistoryAvailable
     ? "insufficient_history"
-    : !calibration
+    : !bttsPublicationApproved
       ? "calibration_required"
       : bttsQualified ? "qualified" : "watchlist";
 

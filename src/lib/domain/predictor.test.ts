@@ -87,11 +87,22 @@ describe("historical model inference", () => {
     });
     expect(calibrated.markets.btts.probabilities.yes).not.toBeCloseTo(raw.markets.btts.probabilities.yes, 4);
     expect(calibrated.markets.btts.probabilities.yes + calibrated.markets.btts.probabilities.no).toBeCloseTo(1, 12);
-    expect(calibrated.markets.btts.threshold).toBe(0.7);
-    expect(calibrated.markets.btts.status).not.toBe("calibration_required");
-    if (calibrated.markets.btts.publishable) {
-      expect(calibrated.markets.btts.confidence).toBeGreaterThanOrEqual(0.7);
-      expect(calibrated.teamHistoryAvailable).toBe(true);
+    expect(calibrated.markets.btts.threshold).toBeNull();
+    expect(calibrated.markets.btts.status).toBe("calibration_required");
+    expect(calibrated.markets.btts.publishable).toBe(false);
+
+    const approved = predictFromHistoricalModel({
+      artifact: {
+        ...calibratedArtifact,
+        summary: { ...calibratedArtifact.summary, bttsPublicationApproved: true }
+      },
+      competition: "england", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    });
+    expect(approved.markets.btts.threshold).toBe(0.7);
+    expect(approved.markets.btts.status).not.toBe("calibration_required");
+    if (approved.markets.btts.publishable) {
+      expect(approved.markets.btts.confidence).toBeGreaterThanOrEqual(0.7);
+      expect(approved.teamHistoryAvailable).toBe(true);
     }
   });
 
