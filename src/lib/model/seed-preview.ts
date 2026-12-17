@@ -332,7 +332,7 @@ export async function refreshPreviewModelFromSeed(): Promise<boolean> {
         competitionCount: competitionNames.length,
         teamCount: artifact.summary.teams,
         seedFingerprint: fingerprint,
-        sourceMerge: artifact.summary.sourceMerge
+        sourceMerge: artifact.sourceMerge ?? artifact.summary.sourceMerge
       }
     });
     refreshed = true;
