@@ -1197,3 +1197,33 @@ Create the minimal application skeleton and test configuration only after select
 - At this late hour, the live provider endpoint has no remaining eligible fixtures for 2026-12-18. A cron run now may still refresh historical data and settle eligible results, but it cannot legitimately create same-day forecasts once all kickoffs have passed.
 - Next run should occur in the next Africa/Lagos daily window, before fixture kickoffs, through an authorized client with the Preview bearer secret; then verify ingestion, model state, qualified fixture count, market rows, and publication gates with bounded read-only queries.
 - Production deployment, Production database, and Production secrets remain untouched.
+
+
+## 2026-12-18 — 20:41 WAT authenticated Preview cron execution
+
+### Execution path
+- Retrieved the existing Preview-only CRON_SECRET through the authorized Vercel integration; the value was never printed or written to the repository.
+- Created a short-lived isolated Vercel sandbox with the credential injected only into its process environment.
+- Initial direct request was blocked by Vercel Authentication (401), before reaching the cron handler. Obtained a temporary Vercel share link for the Preview deployment, followed its same-origin redirect with a cookie jar, and successfully invoked GET /api/cron/daily with the bearer header.
+- The authenticated request completed successfully. The sandbox held no persistent state and the secret was not placed in a URL, logs, or source control.
+
+### Cron report
+- Ingestion run: d1246ce7-a5fd-46b4-9868-4764f5a729b4; 577 fetched, 577 accepted, 0 rejected; 184 historical results inserted; 0 result conflicts. Run status was partial because the provider warned that finished-fixture responses may be truncated for 2026-12-16 and 2026-12-18.
+- Settlement: 5 predictions settled; no pending-with-results rows remained at settlement time.
+- Online learning: 383 results available, 89 applied, 30 already applied, 1 conflict skipped, 263 skipped for missing model state. Updated through 2026-12-18.
+- Model refresh was false; baseline training cutoff remains 2026-10-12. Historical ingestion and online learning therefore ran, but this execution did not rebuild the baseline model seed.
+- Forecast generation: 63 source-eligible fixtures; 62 unsupported by the model; 1 selected; 5 market forecasts created; 1 market published. The 21-fixture target was not met.
+
+### Independent verification
+- Preview health returned HTTP 200 and confirmed the Neon Preview branch.
+- The predictions page returned HTTP 200 and showed West Bromwich Albion vs Sheffield United at 21:00 WAT, with all five markets and their individual gates.
+- A bounded read-only Neon query confirmed five rows for this fixture. Only Over/Under 3.5 had a non-null published_at (Under 3.5, 81%); 1X2, BTTS, Over/Under 1.5, and Over/Under 2.5 remain unpublished. No thresholds were relaxed.
+- The fixture endpoint response observed immediately after the run was served from stale cache (age 263 seconds) and still showed an empty slate. Do not treat that cached response as the post-cron fixture count; the fresh predictions page and database query confirm the one generated fixture.
+- The selected fixture kickoff was 2026-12-18T20:00:00Z (21:00 WAT), still in the future at generation time. The kickoff visibility guard is active.
+
+### Remaining work
+1. Diagnose why 62 source fixtures lack supported model state, using bounded queries and no threshold relaxation.
+2. Investigate the 263 online-learning skips for missing model state and the unchanged 2026-10-12 baseline cutoff; determine whether a safe seed refresh is available without broad DB scans or exceeding Neon limits.
+3. Investigate provider finished-fixture truncation and improve pagination/completeness handling.
+4. Revalidate the live fixture endpoint after its stale cache expires and confirm no started matches are exposed.
+5. Keep Production untouched. Current verified output is one fixture with one published market, not a 21–25 pick slate.
