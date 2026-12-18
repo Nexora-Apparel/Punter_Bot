@@ -6,10 +6,17 @@ import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { hasSufficientTeamHistory, predictFromHistoricalModel, type HistoricalForecast, type MarketForecast } from "@/lib/domain/predictor";
 import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
+import { competitionModelKey } from "@/lib/ingestion/competition-model-key";
 
 function stripTeamScope(value: string): string {
   const separator = value.lastIndexOf("::");
   return separator >= 0 ? value.slice(separator + 2) : value;
+}
+
+function historicalCompetitionKey(value: string): string {
+  const separator = value.lastIndexOf("::");
+  if (separator < 0) return value;
+  return competitionModelKey(value.slice(separator + 2), value.slice(0, separator));
 }
 
 function marketRows(forecast: HistoricalForecast): Array<{ market: string; value: MarketForecast }> {
@@ -82,9 +89,12 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
     hasConfirmedResult: row.settledFixtureId !== null
   }));
   const model = await loadLatestHistoricalModel();
-  const supportedCandidates = candidates.filter((fixture) => hasSufficientTeamHistory({
+  const supportedCandidates = candidates.map((fixture) => ({
+    ...fixture,
+    modelCompetition: historicalCompetitionKey(fixture.competition)
+  })).filter((fixture) => hasSufficientTeamHistory({
     artifact: model.artifact,
-    competition: fixture.competition,
+    competition: fixture.modelCompetition,
     homeTeam: fixture.homeTeam,
     awayTeam: fixture.awayTeam
   }));
@@ -112,7 +122,7 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
     try {
       const forecast = predictFromHistoricalModel({
         artifact: model.artifact,
-        competition: row.competition,
+        competition: candidate.modelCompetition,
         homeTeam: stripTeamScope(row.homeTeam),
         awayTeam: stripTeamScope(row.awayTeam)
       });
