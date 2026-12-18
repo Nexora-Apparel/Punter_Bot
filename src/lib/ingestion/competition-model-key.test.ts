@@ -69,6 +69,14 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("malaysia-a1-semi-pro-league", "malaysia")).toBe("malaysia::malaysia-a1-semi-pro-league");
   });
 
+  it("maps domestic cup competitions to their isolated trained states", () => {
+    expect(competitionModelKey("fa-cup", "england")).toBe("england-fa-cup");
+    expect(competitionModelKey("english-fa-cup", "england")).toBe("england-fa-cup");
+    expect(competitionModelKey("taca-de-portugal", "portugal")).toBe("portuguese-taca-de-portugal");
+    expect(competitionModelKey("knvb-beker", "netherlands")).toBe("netherlands-cup");
+    expect(competitionModelKey("swiss-cup", "switzerland")).toBe("swiss-cup");
+  });
+
   it("maps audited national top-flight provider aliases to existing historical states", () => {
     expect(competitionModelKey("welsh-premier-league", "wales")).toBe("wales");
     expect(competitionModelKey("yemen-league-division-1", "yemen")).toBe("yemen");
