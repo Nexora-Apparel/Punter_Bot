@@ -142,7 +142,6 @@ const TEAM_HISTORY_FALLBACKS: Record<string, string[]> = {
   "portuguese-taca-de-portugal": ["portugal", "portugal-2"],
   "netherlands-cup": ["netherlands", "netherlands-2"],
   "swiss-cup": ["switzerland", "switzerland-2"],
-  "portuguese-taca-de-portugal": ["portugal", "portugal-2"],
   "spain-copa-del-rey": ["spain"],
   "italy-coppa-italia": ["italy"],
   "germany-dfb-pokal": ["germany"],
