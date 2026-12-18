@@ -9,6 +9,12 @@ describe("daily fixture slate", () => {
   const slate = buildDailySlate({ now, fixtures: [fixture("today-later","2026-12-16T15:00:00.000Z"),fixture("today-earlier","2026-12-16T09:00:00.000Z"),fixture("tomorrow","2026-12-17T12:00:00.000Z"),fixture("yesterday","2026-12-15T12:00:00.000Z"),{...fixture("finished","2026-12-16T16:00:00.000Z"),status:"finished"}] });
   expect(slate.localDate).toBe("2026-12-16"); expect(slate.fixtures.map(x=>x.id)).toEqual(["today-later"]); expect(slate.targetMet).toBe(false);
  });
+ it("excludes futsal, women's, youth, and friendly competitions from the senior slate", () => {
+  const excluded = ["Spanish Futsal Division de Honor", "France Women's Division 1", "UAE U21 League", "International Club Friendly"];
+  const slate = buildDailySlate({ now, fixtures: excluded.map((competition, i) => fixture("excluded-" + i, "2026-12-16T15:00:00.000Z", competition)) });
+  expect(slate.fixtures).toHaveLength(0);
+  expect(slate.eligibleCount).toBe(0);
+ });
  it("caps at 25 and spreads selections across competitions", () => {
   const fixtures = Array.from({length:30},(_,i)=>fixture("f-"+i,"2026-12-16T"+String(11+Math.floor(i/3)).padStart(2,"0")+":00:00.000Z",i%2?"League B":"League A"));
   const slate=buildDailySlate({now,fixtures}); expect(slate.fixtures).toHaveLength(25); expect(slate.capped).toBe(true); expect(new Set(slate.fixtures.map(x=>x.competition)).size).toBe(2);
