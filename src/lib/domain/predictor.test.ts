@@ -176,6 +176,54 @@ describe("historical model inference", () => {
     expect(forecast.teamHistoryAvailable).toBe(true);
   });
 
+  it("uses same-division domestic history for cup ties without mixing leagues", () => {
+    const cupArtifact: HistoricalModelArtifact = {
+      ...artifact,
+      modelState: {
+        "french-coupe-de-france": {
+          ...artifact.modelState.england,
+          teams: {}
+        },
+        "france-2": {
+          ...artifact.modelState.england,
+          teams: {
+            "clermont foot 63": artifact.modelState.england.teams.arsenal,
+            "red star": artifact.modelState.england.teams.liverpool
+          }
+        },
+        france: {
+          ...artifact.modelState.england,
+          teams: {
+            "fc lorient": artifact.modelState.england.teams.arsenal
+          }
+        }
+      }
+    };
+    expect(hasSufficientTeamHistory({
+      artifact: cupArtifact,
+      competition: "french-coupe-de-france",
+      homeTeam: "Clermont",
+      awayTeam: "Red Star 93"
+    })).toBe(true);
+    const forecast = predictFromHistoricalModel({
+      artifact: cupArtifact,
+      competition: "french-coupe-de-france",
+      homeTeam: "Clermont",
+      awayTeam: "Red Star 93"
+    });
+    expect(forecast.competition).toBe("french-coupe-de-france");
+    expect(forecast.modelCompetition).toBe("france-2");
+    expect(forecast.teamHistoryAvailable).toBe(true);
+
+    // A cross-division tie has no shared trained league context and remains gated.
+    expect(hasSufficientTeamHistory({
+      artifact: cupArtifact,
+      competition: "french-coupe-de-france",
+      homeTeam: "Clermont",
+      awayTeam: "FC Lorient"
+    })).toBe(false);
+  });
+
   it("resolves audited provider aliases without fuzzy or ambiguous matching", () => {
     const aliasArtifact: HistoricalModelArtifact = {
       ...artifact,
