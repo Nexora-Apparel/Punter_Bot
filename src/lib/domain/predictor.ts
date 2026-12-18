@@ -104,7 +104,20 @@ function normalizeName(value: string): string {
   const aliases: Record<string, string> = {
     "enugu rangers international": "rangers international",
     "enugu rangers": "rangers international",
-    "wikki tourist": "wikki tourists"
+    "wikki tourist": "wikki tourists",
+    "royal antwerp": "antwerp",
+    "stevenage borough": "stevenage",
+    fylde: "afc fylde",
+    clermont: "clermont foot 63",
+    "red star 93": "red star",
+    lorient: "fc lorient",
+    "versailles 78": "fc versailles",
+    "academica coimbra": "academica de coimbra",
+    "avs futebol sad": "avs",
+    "inter milan": "inter",
+    "al karamah": "al karama",
+    "rc strasbourg alsace": "rc strasbourg",
+    nantes: "fc nantes"
   };
   return aliases[key] ?? key;
 }
