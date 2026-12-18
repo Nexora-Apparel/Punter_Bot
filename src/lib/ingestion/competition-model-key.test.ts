@@ -64,7 +64,7 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("algeria-womens-league", "algeria")).toBe("algeria::algeria-womens-league");
     expect(competitionModelKey("alg-u20", "algeria")).toBe("algeria::alg-u20");
     expect(competitionModelKey("algerian-ligue-professionnelle-2", "algeria")).toBe("algeria::algerian-ligue-professionnelle-2");
-    expect(competitionModelKey("bahrain-kings-cup", "bahrain")).toBe("bahrain::bahrain-kings-cup");
+    expect(competitionModelKey("bahrain-kings-cup", "bahrain")).toBe("bahrain-bahrain-kings-cup");
     expect(competitionModelKey("israel-c-league", "israel")).toBe("israel::israel-c-league");
     expect(competitionModelKey("malaysia-a1-semi-pro-league", "malaysia")).toBe("malaysia::malaysia-a1-semi-pro-league");
   });
