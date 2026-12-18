@@ -69,6 +69,18 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("malaysia-a1-semi-pro-league", "malaysia")).toBe("malaysia::malaysia-a1-semi-pro-league");
   });
 
+  it("maps audited national top-flight provider aliases to existing historical states", () => {
+    expect(competitionModelKey("welsh-premier-league", "wales")).toBe("wales");
+    expect(competitionModelKey("yemen-league-division-1", "yemen")).toBe("yemen");
+    expect(competitionModelKey("gibraltar-premier-division", "gibraltar")).toBe("gibraltar");
+    expect(competitionModelKey("the-botola-pro", "morocco")).toBe("morocco");
+    expect(competitionModelKey("ethiopia-premier-league", "ethiopia")).toBe("ethiopia");
+    expect(competitionModelKey("mauritania-ligue-1", "mauritania")).toBe("mauritania");
+    expect(competitionModelKey("rwandan-national-league", "rwanda")).toBe("rwanda");
+    expect(competitionModelKey("myanmar-league-1", "myanmar")).toBe("myanmar");
+    expect(competitionModelKey("trinidad-and-tobago-pro-league", "trinidad-and-tobago")).toBe("trinidad-and-tobago");
+  });
+
   it("refuses to pretend an unknown cup or league has a trained country model", () => {
     expect(competitionModelKey("national-cup", "england")).toBe("england::national-cup");
     expect(competitionModelKey("unmapped-league", "unknownland")).toBe("unknownland::unmapped-league");
