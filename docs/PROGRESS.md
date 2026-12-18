@@ -1027,3 +1027,17 @@ Create the minimal application skeleton and test configuration only after select
 2. Run the protected Preview ingestion safely; verify today's fixtures, forecasts, market outputs and 25-match cap.
 3. Resolve the API-v2 versus DB-v3 model-version mismatch and confirm the actual DB branch used by the deployment.
 4. Re-run CI on the final branch commit and keep Production isolated until every Preview gate passes.
+
+
+### Follow-up: Preview database isolation correction
+- Root cause confirmed: the dedicated Preview deployment's `/api/health` response reported `databaseBranchProbe: not-preview-branch`. The Preview build was using a shared `DATABASE_URL` value scoped to both Preview and Production, so it did not point to the isolated Neon Preview branch. This explains the v2 dashboard versus v3 Preview-branch model discrepancy.
+- Neon Preview branch `br-floral-snow-av1qh1ba` was independently checked read-only: model v3 exists, 351 competition snapshots are present, but there are zero 2026-12-18 fixtures and zero prediction rows.
+- Corrected Vercel environment isolation without changing the Production connection: narrowed the existing `DATABASE_URL` variable to Production only (its value was left unchanged), then created a sensitive Preview-only `DATABASE_URL` scoped only to branch `punter/day3-preview-refresh`, using the Neon Preview branch connection. No connection string or credential was printed into the progress log.
+- New Preview deployment created from branch head `0ddff24c1f24a1af3dc391c60dd5a7b163cde01b`: `dpl_CBx1vPPG5j4gt9gXZoq4hevgTdsw`, URL `https://punter-9tub1gkfx-nexora-apparel.vercel.app`. Build state was still BUILDING at the time of this update.
+- Production DATABASE_URL and CRON_SECRET remain Production-scoped and unchanged in value. No Production deployment, database, or ingestion was touched.
+
+### Remaining Day 3 gates
+1. Wait for the corrected Preview deployment to become READY; verify `/api/health` reports `preview-branch-confirmed` and the dashboard reads model v3.
+2. Execute authenticated Preview-only ingestion after branch identity is confirmed; then verify today's fixture count, generated forecasts, market gates, and daily cap.
+3. Reconcile provider coverage. Zero fixture rows is not a model failure and must not be concealed by fabricating picks.
+4. Keep Production isolated until Preview data and prediction checks pass.
