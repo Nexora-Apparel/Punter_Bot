@@ -141,7 +141,17 @@ const TEAM_HISTORY_FALLBACKS: Record<string, string[]> = {
   "england-efl-cup": ["england", "england-division-2", "england-division-3", "england-division-4", "england-division-5"],
   "portuguese-taca-de-portugal": ["portugal", "portugal-2"],
   "netherlands-cup": ["netherlands", "netherlands-2"],
-  "swiss-cup": ["switzerland", "switzerland-2"]
+  "swiss-cup": ["switzerland", "switzerland-2"],
+  "portuguese-taca-de-portugal": ["portugal", "portugal-2"],
+  "spain-copa-del-rey": ["spain"],
+  "italy-coppa-italia": ["italy"],
+  "germany-dfb-pokal": ["germany"],
+  "iraq-iraq-fa-cup": ["iraq"],
+  "jordan-jordan-cup": ["jordan"],
+  "thailand-thai-fa-cup": ["thailand"],
+  "bahrain-bahrain-kings-cup": ["bahrain"],
+  "oman-oman-sultan-cup": ["oman"],
+  "myanmar-myanmar-cup": ["myanmar"]
 };
 
 type ResolvedModelContext = {
