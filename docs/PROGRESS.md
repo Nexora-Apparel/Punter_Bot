@@ -1150,3 +1150,26 @@ Create the minimal application skeleton and test configuration only after select
 - The generator selects only future same-day fixtures, then applies competition mapping and minimum three effective home/away venue-game gates. Do not use the 64 source fixture count as the qualified forecast count.
 - The Preview cron handler is bearer-secret protected and performs seed refresh, ingestion, settlement, online learning, and forecast generation. The connected Vercel URL-fetch action does not support custom Authorization headers. The connected GitHub Actions tools expose run/job inspection but no workflow dispatch. No credential was extracted, guessed, or bypassed; no direct DB writes or production changes were made.
 - Remaining blocker is one authenticated Preview-only daily cron execution, followed by a read-only audit of created forecasts and market publication states. Maintain all history and calibration gates; never manufacture a 21–25 pick slate.
+
+
+## 2026-12-18 — Post-kickoff forecast visibility guard
+
+### Audit finding
+- The public `/predictions` page selected all forecast rows within the Lagos calendar day, including rows whose kickoff had already passed. This could leave a prediction visible after the match started, contrary to the today-only, not-started-only publication rule.
+- The fixture-generation path already filters kickoff timestamps against its run timestamp through `buildDailySlate`; the display query did not apply the same time boundary.
+
+### Change committed
+- Updated `src/app/predictions/page.tsx` to capture a single request timestamp and require `fixtures.kickoffAt > now` in the prediction query.
+- This is a display-safety correction only. It does not create predictions, relax model gates, or alter Production data.
+- Commit: `541661f59c4cba74df99e74b57423076f414b2c0` — `fix: hide forecasts after kickoff`.
+
+### Verification status
+- Source update accepted by GitHub on `punter/day3-preview-refresh`.
+- CI and Preview deployment for this commit are pending; do not treat the correction as deployed until both are checked.
+- The authenticated Preview daily cron still needs a controlled run. The Preview-scoped `CRON_SECRET` variable is configured, but its value is not disclosed in this log. The Vercel URL-fetch action cannot attach the required Authorization header, so the unauthenticated probe correctly returned 401 without running ingestion or writes.
+- Current verified state before this commit: Preview health endpoint 200 and Neon Preview branch confirmed; 64 source fixtures available for today, one fixture with forecast records, zero published markets.
+
+### Next actions
+1. Verify CI for this commit and inspect the resulting Preview deployment.
+2. Run the Preview-only daily cron through a supported authenticated execution path; verify ingestion, settlement, learning, forecast rows, and publication counts using bounded read-only queries.
+3. Keep Production untouched and preserve confidence/history/calibration gates.
