@@ -33,8 +33,8 @@ function dateKey(parts: { year: number; month: number; day: number }): string {
 
 /** Only senior association-football competitions belong on the main prediction slate. */
 function isSupportedCompetition(value: string): boolean {
-  const name = value.normalize("NFKD").toLowerCase().replace(/[_:]+/g, " ").replace(/\\s+/g, " ").trim();
-  const excluded = /\\b(?:futsal|women|womens|ladies|girls|youth|junior|academy|reserve|reserves|friendly|friendlies)\\b|\\bunder[ -]?(?:17|18|19|20|21|23)\\b|\\bu[ -]?(?:17|18|19|20|21|23)\\b/;
+  const name = value.normalize("NFKD").toLowerCase().replace(/[_:]+/g, " ").replace(/\s+/g, " ").trim();
+  const excluded = /\b(?:futsal|women|womens|ladies|girls|youth|junior|academy|reserve|reserves|friendly|friendlies)\b|\bunder[ -]?(?:17|18|19|20|21|23)\b|\bu[ -]?(?:17|18|19|20|21|23)\b/;
   return !excluded.test(name);
 }
 
