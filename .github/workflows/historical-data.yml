@@ -2,7 +2,7 @@ name: PUNTER AI Historical Data Acquisition
 
 on:
   push:
-    branches: ["foundation/application-skeleton"]
+    branches: ["foundation/application-skeleton", "punter/day3-preview-refresh"]
     paths:
       - ".github/workflows/historical-data.yml"
       - "scripts/measure-openfootball.mjs"
