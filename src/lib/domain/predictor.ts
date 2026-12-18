@@ -106,6 +106,7 @@ function normalizeName(value: string): string {
     "enugu rangers": "rangers international",
     "wikki tourist": "wikki tourists",
     "royal antwerp": "antwerp",
+    "oud heverlee leuven": "oh leuven",
     "stevenage borough": "stevenage",
     fylde: "afc fylde",
     clermont: "clermont foot 63",
@@ -116,6 +117,9 @@ function normalizeName(value: string): string {
     "avs futebol sad": "avs",
     "inter milan": "inter",
     "al karamah": "al karama",
+    "al shorta damascus": "al shorta",
+    "dhj difaa hassani jadidi": "difaa el jadida",
+    "king nouakchott": "nouakchott king s",
     "rc strasbourg alsace": "rc strasbourg",
     nantes: "fc nantes"
   };
