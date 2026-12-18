@@ -185,7 +185,15 @@ describe("historical model inference", () => {
           teams: {
             ...artifact.modelState.england.teams,
             stevenage: artifact.modelState.england.teams.arsenal,
-            inter: artifact.modelState.england.teams.liverpool
+            inter: artifact.modelState.england.teams.liverpool,
+            antwerp: artifact.modelState.england.teams.arsenal,
+            "oh leuven": artifact.modelState.england.teams.liverpool,
+            "nouakchott king s": artifact.modelState.england.teams.arsenal,
+            "asc kedia": artifact.modelState.england.teams.liverpool,
+            "difaa el jadida": artifact.modelState.england.teams.arsenal,
+            "fus rabat": artifact.modelState.england.teams.liverpool,
+            "al karama": artifact.modelState.england.teams.arsenal,
+            "al shorta": artifact.modelState.england.teams.liverpool
           }
         }
       }
@@ -197,6 +205,17 @@ describe("historical model inference", () => {
       awayTeam: "Inter Milan"
     });
     expect(forecast.teamHistoryAvailable).toBe(true);
+    for (const [homeTeam, awayTeam] of [
+      ["Royal Antwerp", "Oud-Heverlee Leuven"],
+      ["King Nouakchott", "ASC Kedia"],
+      ["DHJ Difaa Hassani Jadidi", "FUS Rabat"],
+      ["Al Karamah", "Al Shorta Damascus"]
+    ]) {
+      const mapped = predictFromHistoricalModel({
+        artifact: aliasArtifact, competition: "england", homeTeam, awayTeam
+      });
+      expect(mapped.teamHistoryAvailable).toBe(true);
+    }
   });
 
   it("rejects an invalid ensemble weight instead of emitting invalid probabilities", () => {
