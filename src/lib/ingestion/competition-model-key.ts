@@ -15,6 +15,15 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
 
 
   algeria: { "algerian-ligue-professionnelle-1": "algeria" },
+  azerbaijan: { "azerbaijan-premier-league": "azerbaijan" },
+  bahrain: { "bahrain-kings-cup": "bahrain-bahrain-kings-cup" },
+  "democratic-republic-of-the-congo": { "dr-congo-vodacom-ligue-1": "congo-dr" },
+  india: { "indian-super-league": "india" },
+  indonesia: { "indonesian-super-league": "indonesia" },
+  iraq: { "iraq-fa-cup": "iraq-iraq-fa-cup" },
+  jordan: { "jordan-cup": "jordan-jordan-cup" },
+  oman: { "oman-sultan-cup": "oman-oman-sultan-cup" },
+  thailand: { "thai-fa-cup": "thailand-thai-fa-cup" },
   angola: { "angolan-girabola-league": "angola" },
   bangladesh: { "bangladesh-premier-league": "bangladesh" },
   botswana: { "botswana-premier-league": "botswana" },
@@ -33,7 +42,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   mali: { "mali-premiere-division": "mali" },
   malaysia: { "malaysian-super-league": "malaysia" },
   mauritania: { "mauritania-ligue-1": "mauritania" },
-  myanmar: { "myanmar-league-1": "myanmar" },
+  myanmar: { "myanmar-league-1": "myanmar", "myanmar-cup": "myanmar-myanmar-cup" },
   niger: { "niger-premier-league": "niger" },
   rwanda: { "rwandan-national-league": "rwanda" },
   seychelles: { "syc-pr": "seychelles" },
@@ -67,14 +76,16 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "german-bundesliga": "germany",
     bundesliga: "germany",
     "2-bundesliga": "germany-2",
-    "2nd-bundesliga": "germany-2"
+    "2nd-bundesliga": "germany-2",
+    "dfb-pokal": "germany-dfb-pokal"
   },
   spain: {
     "spanish-la-liga": "spain",
     "la-liga": "spain",
     laliga: "spain",
     "spanish-segunda-division": "spain-2",
-    "segunda-division": "spain-2"
+    "segunda-division": "spain-2",
+    "copa-del-rey": "spain-copa-del-rey"
   },
   france: {
     "coupe-de-france": "french-coupe-de-france",
@@ -87,7 +98,8 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "italian-serie-a": "italy",
     "serie-a": "italy",
     "italian-serie-b": "italy-2",
-    "serie-b": "italy-2"
+    "serie-b": "italy-2",
+    "coppa-italia": "italy-coppa-italia"
   },
   portugal: {
     "portuguese-primeira-liga": "portugal",
@@ -96,7 +108,8 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "portuguese-liga-portugal-2": "portugal-2",
     "liga-portugal-2": "portugal-2",
     "taca-de-portugal": "portuguese-taca-de-portugal",
-    "portuguese-taca-de-portugal": "portuguese-taca-de-portugal"
+    "portuguese-taca-de-portugal": "portuguese-taca-de-portugal",
+    "portuguese-cup": "portuguese-taca-de-portugal"
   },
   netherlands: {
     "dutch-eredivisie": "netherlands",
@@ -260,7 +273,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   uganda: {
     "uganda-premier-league": "uganda"
   },
-  cameroon: {
+  cameroon: { "cameroon-elite-one": "cameroon" },
     "elite-one": "cameroon",
     "elite-1": "cameroon"
   }
