@@ -49,6 +49,9 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "english-football-league-cup": "england-efl-cup",
     "english-league-cup": "england-efl-cup",
     "efl-cup": "england-efl-cup",
+    "fa-cup": "england-fa-cup",
+    "english-fa-cup": "england-fa-cup",
+    "the-fa-cup": "england-fa-cup",
     "premier-league": "england",
     "english-football-league-championship": "england-division-2",
     championship: "england-division-2",
@@ -91,13 +94,17 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "primeira-liga": "portugal",
     "liga-portugal": "portugal",
     "portuguese-liga-portugal-2": "portugal-2",
-    "liga-portugal-2": "portugal-2"
+    "liga-portugal-2": "portugal-2",
+    "taca-de-portugal": "portuguese-taca-de-portugal",
+    "portuguese-taca-de-portugal": "portuguese-taca-de-portugal"
   },
   netherlands: {
     "dutch-eredivisie": "netherlands",
     eredivisie: "netherlands",
     "dutch-eerste-divisie": "netherlands-2",
-    "eerste-divisie": "netherlands-2"
+    "eerste-divisie": "netherlands-2",
+    "knvb-beker": "netherlands-cup",
+    "dutch-cup": "netherlands-cup"
   },
   denmark: {
     "danish-superliga": "denmark",
@@ -120,7 +127,8 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "swiss-super-league": "switzerland",
     "super-league": "switzerland",
     "swiss-challenge-league": "switzerland-2",
-    "challenge-league": "switzerland-2"
+    "challenge-league": "switzerland-2",
+    "swiss-cup": "swiss-cup"
   },
   poland: {
     ekstraklasa: "poland",
