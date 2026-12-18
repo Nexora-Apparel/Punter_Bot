@@ -155,6 +155,7 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
             modelVersion: forecast.modelVersion,
             trainedThrough: forecast.trainedThrough,
             competition: forecast.competition,
+            modelCompetition: forecast.modelCompetition,
             homeTeam: forecast.homeTeam,
             awayTeam: forecast.awayTeam,
             expectedGoals: forecast.expectedGoals,
