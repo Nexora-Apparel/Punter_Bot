@@ -13,6 +13,7 @@ const DIRECT_COMPETITION_KEYS: Record<string, string> = {
 
 const LEAGUE_KEYS: Record<string, Record<string, string>> = {
 
+
   algeria: { "algerian-ligue-professionnelle-1": "algeria" },
   angola: { "angolan-girabola-league": "angola" },
   bangladesh: { "bangladesh-premier-league": "bangladesh" },
@@ -21,13 +22,8 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   "brunei-darussalam": { "brunei-super-league": "brunei-darussalam" },
   "burkina-faso": { "burkina-faso-division-1": "burkina-faso" },
   congo: { "congo-premier-league": "congo" },
-  croatia: { "croatian-football-league": "croatia" },
   ethiopia: { "ethiopia-premier-league": "ethiopia" },
   iran: { "iran-pro-league": "iran" },
-  israel: {
-    "israel-premier-league": "israel",
-    "israel-leumit-league": "israel-2"
-  },
   "ivory-coast": { "ivory-coast-premier-division": "cote-divoire" },
   "cote-divoire": { "ivory-coast-premier-division": "cote-divoire" },
   kosovo: { "kosovo-superliga": "kosovo" },
@@ -39,14 +35,12 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   mauritania: { "mauritania-ligue-1": "mauritania" },
   myanmar: { "myanmar-league-1": "myanmar" },
   niger: { "niger-premier-league": "niger" },
-  romania: { "romanian-super-liga": "romania" },
   rwanda: { "rwandan-national-league": "rwanda" },
   seychelles: { "syc-pr": "seychelles" },
   "sierra-leone": { "sierra-leone-premier-league": "sierra-leone" },
   sudan: { "sudanese-premier-league": "sudan" },
   syria: { "syrian-premier-league": "syria" },
   tanzania: { "tanzania-d1": "tanzania" },
-  turkey: { "turkish-super-league": "turkey" },
   vietnam: { "vietnam-national-champion-league": "vietnam" },
   yemen: { "yemen-league-division-1": "yemen" },
 
@@ -135,6 +129,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "i-liga": "poland-2"
   },
   turkey: {
+    "turkish-super-league": "turkey",
     "turkish-super-lig": "turkey",
     "super-lig": "turkey",
     "turkish-first-league": "turkey-2",
@@ -149,6 +144,8 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "liga-nacional": "guatemala"
   },
   israel: {
+    "israel-premier-league": "israel",
+    "israel-leumit-league": "israel-2",
     "israeli-premier-league": "israel",
     "premier-league": "israel",
     "liga-leumit": "israel-2"
@@ -183,6 +180,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "j1-league": "japan"
   },
   australia: {
+    "australia-a-league": "australia",
     "australian-a-league": "australia",
     "a-league": "australia"
   },
@@ -214,10 +212,12 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "super-league-1": "greece"
   },
   romania: {
+    "romanian-super-liga": "romania",
     "romanian-liga-i": "romania",
     "liga-i": "romania"
   },
   croatia: {
+    "croatian-football-league": "croatia",
     "croatian-first-football-league": "croatia",
     "hnl-prva-liga": "croatia"
   },
