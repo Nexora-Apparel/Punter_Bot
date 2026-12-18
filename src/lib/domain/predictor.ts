@@ -114,6 +114,26 @@ function normalizeCompetition(value: string): string {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+
+export function hasSufficientTeamHistory(args: {
+  artifact: HistoricalModelArtifact;
+  competition: string;
+  homeTeam: string;
+  awayTeam: string;
+  minimumVenueGames?: number;
+}): boolean {
+  const competition = args.artifact.modelState[normalizeCompetition(args.competition)];
+  if (!competition) return false;
+  const homeKey = normalizeName(args.homeTeam);
+  const awayKey = normalizeName(args.awayTeam);
+  if (!homeKey || !awayKey || homeKey === awayKey) return false;
+  const homeTeam = competition.teams[homeKey] ?? DEFAULT_TEAM;
+  const awayTeam = competition.teams[awayKey] ?? DEFAULT_TEAM;
+  const minimumVenueGames = args.minimumVenueGames ?? 3;
+  return homeTeam.homeGamesEffective >= minimumVenueGames &&
+    awayTeam.awayGamesEffective >= minimumVenueGames;
+}
+
 function calibrateLogitProbability(probability: number, calibration: NonNullable<HistoricalModelArtifact["summary"]["bttsCalibration"]>): number {
   if (!Number.isFinite(calibration.intercept) || !Number.isFinite(calibration.slope) || calibration.slope <= 0) {
     throw new RangeError("BTTS calibration parameters must be finite and the slope must be positive.");
@@ -184,9 +204,13 @@ export function predictFromHistoricalModel(args: {
   const homeTeam = competition.teams[homeKey] ?? DEFAULT_TEAM;
   const awayTeam = competition.teams[awayKey] ?? DEFAULT_TEAM;
   const minimumVenueGames = args.minimumVenueGames ?? 3;
-  const teamHistoryAvailable =
-    homeTeam.homeGamesEffective >= minimumVenueGames &&
-    awayTeam.awayGamesEffective >= minimumVenueGames;
+  const teamHistoryAvailable = hasSufficientTeamHistory({
+    artifact: args.artifact,
+    competition: args.competition,
+    homeTeam: args.homeTeam,
+    awayTeam: args.awayTeam,
+    minimumVenueGames
+  });
 
   const expectedHome = clampExpectedGoals(
     competition.leagueHomeGoals * homeTeam.homeAttack * awayTeam.awayDefence
