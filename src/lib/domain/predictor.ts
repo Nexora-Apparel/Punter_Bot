@@ -60,6 +60,7 @@ export type HistoricalForecast = {
   modelVersion: string;
   trainedThrough: string;
   competition: string;
+  modelCompetition: string;
   homeTeam: string;
   awayTeam: string;
   expectedGoals: { home: number; away: number };
@@ -131,6 +132,63 @@ function normalizeCompetition(value: string): string {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+// Cup fixtures may use a domestic-league team profile only when BOTH clubs
+// have sufficient venue history in the SAME trained league state. Never blend
+// one club's attack from one division with the opponent's defence from another.
+const TEAM_HISTORY_FALLBACKS: Record<string, string[]> = {
+  "french-coupe-de-france": ["france", "france-2"],
+  "england-fa-cup": ["england", "england-division-2", "england-division-3", "england-division-4", "england-division-5"],
+  "england-efl-cup": ["england", "england-division-2"],
+  "portuguese-taca-de-portugal": ["portugal", "portugal-2"],
+  "netherlands-cup": ["netherlands", "netherlands-2"],
+  "swiss-cup": ["switzerland", "switzerland-2"]
+};
+
+type ResolvedModelContext = {
+  key: string;
+  competition: CompetitionStrength;
+  homeTeam: TeamStrength;
+  awayTeam: TeamStrength;
+  historyAvailable: boolean;
+};
+
+function resolveModelContext(args: {
+  artifact: HistoricalModelArtifact;
+  competition: string;
+  homeTeam: string;
+  awayTeam: string;
+  minimumVenueGames?: number;
+}): ResolvedModelContext | null {
+  const requestedKey = normalizeCompetition(args.competition);
+  const homeKey = normalizeName(args.homeTeam);
+  const awayKey = normalizeName(args.awayTeam);
+  if (!homeKey || !awayKey || homeKey === awayKey) return null;
+
+  const minimumVenueGames = args.minimumVenueGames ?? 3;
+  const candidateKeys = [requestedKey, ...(TEAM_HISTORY_FALLBACKS[requestedKey] ?? [])];
+  const candidates: ResolvedModelContext[] = [];
+
+  for (const key of candidateKeys) {
+    const competition = args.artifact.modelState[key];
+    if (!competition) continue;
+    const homeTeam = competition.teams[homeKey] ?? DEFAULT_TEAM;
+    const awayTeam = competition.teams[awayKey] ?? DEFAULT_TEAM;
+    const bothTeamsKnown = Boolean(competition.teams[homeKey] && competition.teams[awayKey]);
+    const historyAvailable = bothTeamsKnown &&
+      homeTeam.homeGamesEffective >= minimumVenueGames &&
+      awayTeam.awayGamesEffective >= minimumVenueGames;
+    const context = { key, competition, homeTeam, awayTeam, historyAvailable };
+    if (historyAvailable) return context;
+    candidates.push(context);
+  }
+
+  // Preserve the exact competition context for a non-qualified research
+  // forecast. If it has no state, a same-league fallback is usable only when
+  // both clubs are known there; the caller still sees historyAvailable=false.
+  return candidates.find((item) => item.key === requestedKey) ??
+    candidates.find((item) => item.key !== requestedKey && item.homeTeam !== DEFAULT_TEAM && item.awayTeam !== DEFAULT_TEAM) ??
+    null;
+}
 
 export function hasSufficientTeamHistory(args: {
   artifact: HistoricalModelArtifact;
@@ -139,16 +197,7 @@ export function hasSufficientTeamHistory(args: {
   awayTeam: string;
   minimumVenueGames?: number;
 }): boolean {
-  const competition = args.artifact.modelState[normalizeCompetition(args.competition)];
-  if (!competition) return false;
-  const homeKey = normalizeName(args.homeTeam);
-  const awayKey = normalizeName(args.awayTeam);
-  if (!homeKey || !awayKey || homeKey === awayKey) return false;
-  const homeTeam = competition.teams[homeKey] ?? DEFAULT_TEAM;
-  const awayTeam = competition.teams[awayKey] ?? DEFAULT_TEAM;
-  const minimumVenueGames = args.minimumVenueGames ?? 3;
-  return homeTeam.homeGamesEffective >= minimumVenueGames &&
-    awayTeam.awayGamesEffective >= minimumVenueGames;
+  return resolveModelContext(args)?.historyAvailable ?? false;
 }
 
 function calibrateLogitProbability(probability: number, calibration: NonNullable<HistoricalModelArtifact["summary"]["bttsCalibration"]>): number {
@@ -209,25 +258,11 @@ export function predictFromHistoricalModel(args: {
   minimumVenueGames?: number;
 }): HistoricalForecast {
   const competitionKey = normalizeCompetition(args.competition);
-  const competition = args.artifact.modelState[competitionKey];
-  if (!competition) throw new RangeError("No trained model state exists for this competition.");
+  const context = resolveModelContext(args);
+  if (!context) throw new RangeError("No compatible trained competition state exists for both teams.");
 
-  const homeKey = normalizeName(args.homeTeam);
-  const awayKey = normalizeName(args.awayTeam);
-  if (!homeKey || !awayKey || homeKey === awayKey) {
-    throw new RangeError("Distinct home and away team names are required.");
-  }
-
-  const homeTeam = competition.teams[homeKey] ?? DEFAULT_TEAM;
-  const awayTeam = competition.teams[awayKey] ?? DEFAULT_TEAM;
-  const minimumVenueGames = args.minimumVenueGames ?? 3;
-  const teamHistoryAvailable = hasSufficientTeamHistory({
-    artifact: args.artifact,
-    competition: args.competition,
-    homeTeam: args.homeTeam,
-    awayTeam: args.awayTeam,
-    minimumVenueGames
-  });
+  const { competition, homeTeam, awayTeam } = context;
+  const teamHistoryAvailable = context.historyAvailable;
 
   const expectedHome = clampExpectedGoals(
     competition.leagueHomeGoals * homeTeam.homeAttack * awayTeam.awayDefence
@@ -279,6 +314,7 @@ export function predictFromHistoricalModel(args: {
     modelVersion: args.artifact.summary.model,
     trainedThrough: args.artifact.summary.trainedThrough,
     competition: competitionKey,
+    modelCompetition: context.key,
     homeTeam: args.homeTeam,
     awayTeam: args.awayTeam,
     expectedGoals: { home: expectedHome, away: expectedAway },
