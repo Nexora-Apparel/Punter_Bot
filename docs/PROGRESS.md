@@ -1138,3 +1138,15 @@ Create the minimal application skeleton and test configuration only after select
 2. After execution, verify returned ingestion/generation status and re-run bounded read-only SQL to measure qualified fixtures, market rows, publication gates, and the 25-fixture cap.
 3. Keep Production untouched. Do not relax minimum team-history, calibration, or confidence thresholds to manufacture a 21–25 slate.
 
+
+
+## 2026-12-18 — Post-deployment slate diagnosis
+
+- Latest docs commit `3ae4904299b8617d6a12cd87985e1352a3c943af` has completed successfully: GitHub CI run `50286252718` passed dependency audit, lint, type check, unit tests and production build; Vercel Preview deployment `dpl_FS18ooNBKRh1RxMqBhCCtjx5vEjZ` is `READY`.
+- Re-verified the newest Preview URL `https://punter-i0ljzj4zp-nexora-apparel.vercel.app`: `/api/health` HTTP 200, database connected and Preview branch confirmed; `/api/fixtures/today` HTTP 200; `/predictions` HTTP 200.
+- The current fixture endpoint for 2026-12-18 (Africa/Lagos) reports 64 upcoming eligible fixtures, target minimum met, and a 25-fixture display cap. This is the source fixture pool, not a forecast count.
+- The current predictions page still reports one fixture with five market rows and zero published markets. This is the last stored generation; the corrected daily generator has not been executed since deployment.
+- A bounded read-only check confirms at least one additional fixture should pass the corrected history gate: CS Constantine vs MC Oran (Algerian Ligue Professionnelle 1) is scheduled, has no result row, maps to historical competition state `algeria`, and both teams have extensive venue-specific history (home team 47.38 effective home games; away team 49.67 effective away games). This supports the competition mapping correction but is not evidence of a saved forecast until generation runs.
+- The generator selects only future same-day fixtures, then applies competition mapping and minimum three effective home/away venue-game gates. Do not use the 64 source fixture count as the qualified forecast count.
+- The Preview cron handler is bearer-secret protected and performs seed refresh, ingestion, settlement, online learning, and forecast generation. The connected Vercel URL-fetch action does not support custom Authorization headers. The connected GitHub Actions tools expose run/job inspection but no workflow dispatch. No credential was extracted, guessed, or bypassed; no direct DB writes or production changes were made.
+- Remaining blocker is one authenticated Preview-only daily cron execution, followed by a read-only audit of created forecasts and market publication states. Maintain all history and calibration gates; never manufacture a 21–25 pick slate.
