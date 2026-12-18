@@ -1003,3 +1003,27 @@ Create the minimal application skeleton and test configuration only after select
 - English EFL Cup 2023/24 and 2024/25: 92 teams and 93 matches per season. This is a candidate for the English League Cup identity, subject to canonical competition mapping and provenance reconciliation.
 - The inspected OpenFootball trees did not expose a Guatemala Liga Nacional dataset or a Premier League International Cup dataset. No equivalent dataset was inferred from neighbouring competitions.
 - These are repository-declared season totals, not counts independently reconciled against PUNTER's archive. No data was imported. Before use, parser acceptance must distinguish awarded results, extra time/penalties, missing scores, postponements and incomplete seasons, and then reconcile team/competition identities.
+
+## 2026-12-18 — Day 3 Preview redeployment and ingestion unblock
+
+### Deployment
+- Vercel Preview deployment dpl_DDZENWMDUktu1P2NX8ANzrVFQqmE for commit e6645fc8c172c7eb3f534a52207fbf47612f3c9e was accepted after the daily deployment quota window reset. The deployment completed READY and its homepage and /api/fixtures/today returned HTTP 200.
+- Public endpoint date resolved to Africa/Lagos 2026-12-18; no eligible upcoming fixtures were returned. The endpoint reported zero forecasts. This is a failed data-readiness gate, not a successful launch.
+- The deployed API response exposed model v2 while the audited Preview Neon branch had a v3 model version. This version mismatch remains unresolved and must be traced to the database URL/branch and model-loading path.
+
+### Preview database observation
+- Bounded read-only SQL against Preview branch br-floral-snow-av1qh1ba found 388 stored fixtures, zero fixtures dated 2026-12-18, zero future-kickoff fixtures, zero predictions, and 351 model snapshots.
+- Latest stored fixture date was 2026-12-17. No SQL writes or Production database access were performed.
+
+### Protected cron scope correction
+- The first exact-SHA Preview deployment returned 503 cron_secret_not_configured because Vercel's Preview CRON_SECRET variable was restricted to branch foundation/application-skeleton.
+- Created dedicated Git branch punter/day3-preview-refresh at the audited commit SHA and narrowed the existing Preview-only CRON_SECRET variable's branch scope to that dedicated branch. The secret value was not read, printed, or changed; Production's CRON_SECRET was not modified.
+- A second Preview deployment was created from the same commit on the dedicated branch: deployment ID dpl_BhyaxjhBgDDrm9YrsJirVUyXyaSh, URL https://punter-fc72hpp9g-nexora-apparel.vercel.app. Build was still in progress at the time of this log update.
+- Next gate: confirm this deployment reaches READY, then confirm the protected cron route no longer reports missing configuration. The daily schedule in vercel.json is 0 5 * * * (UTC); a manual authenticated invocation is still required to run ingestion immediately.
+- No cron was invoked, no Preview data was mutated, and no Production deployment or database action was performed.
+
+### Current release blockers
+1. Complete the dedicated-branch Preview build and verify the cron route recognizes its scoped secret.
+2. Run the protected Preview ingestion safely; verify today's fixtures, forecasts, market outputs and 25-match cap.
+3. Resolve the API-v2 versus DB-v3 model-version mismatch and confirm the actual DB branch used by the deployment.
+4. Re-run CI on the final branch commit and keep Production isolated until every Preview gate passes.
