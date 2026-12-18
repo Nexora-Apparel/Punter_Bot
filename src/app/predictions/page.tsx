@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, gt, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, modelVersions, predictions, teams } from "@/lib/db/schema";
@@ -21,7 +21,8 @@ function probabilityText(market: string, probabilities: Record<string, number>) 
 }
 
 export default async function PredictionsPage() {
-  const { localDate, startUtc, endUtc } = getLagosDayWindow();
+  const now = new Date();
+  const { localDate, startUtc, endUtc } = getLagosDayWindow(now);
   const db = getDatabase();
   const [model] = await db.select({ id: modelVersions.id, version: modelVersions.version })
     .from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
@@ -38,7 +39,7 @@ export default async function PredictionsPage() {
     .innerJoin(competitions, eq(fixtures.competitionId, competitions.id))
     .innerJoin(homeTeams, eq(fixtures.homeTeamId, homeTeams.id))
     .innerJoin(awayTeams, eq(fixtures.awayTeamId, awayTeams.id))
-    .where(and(eq(predictions.modelVersionId, model.id), gte(fixtures.kickoffAt, startUtc), lt(fixtures.kickoffAt, endUtc)))
+    .where(and(eq(predictions.modelVersionId, model.id), gte(fixtures.kickoffAt, startUtc), lt(fixtures.kickoffAt, endUtc), gt(fixtures.kickoffAt, now)))
     .orderBy(desc(predictions.generatedAt)) : [];
 
   const grouped = new Map<string, {
