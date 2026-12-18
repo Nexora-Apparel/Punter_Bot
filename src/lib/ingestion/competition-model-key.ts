@@ -12,6 +12,44 @@ const DIRECT_COMPETITION_KEYS: Record<string, string> = {
 };
 
 const LEAGUE_KEYS: Record<string, Record<string, string>> = {
+
+  algeria: { "algerian-ligue-professionnelle-1": "algeria" },
+  angola: { "angolan-girabola-league": "angola" },
+  bangladesh: { "bangladesh-premier-league": "bangladesh" },
+  botswana: { "botswana-premier-league": "botswana" },
+  brunei: { "brunei-super-league": "brunei-darussalam" },
+  "brunei-darussalam": { "brunei-super-league": "brunei-darussalam" },
+  "burkina-faso": { "burkina-faso-division-1": "burkina-faso" },
+  congo: { "congo-premier-league": "congo" },
+  croatia: { "croatian-football-league": "croatia" },
+  ethiopia: { "ethiopia-premier-league": "ethiopia" },
+  iran: { "iran-pro-league": "iran" },
+  israel: {
+    "israel-premier-league": "israel",
+    "israel-leumit-league": "israel-2"
+  },
+  "ivory-coast": { "ivory-coast-premier-division": "cote-divoire" },
+  "cote-divoire": { "ivory-coast-premier-division": "cote-divoire" },
+  kosovo: { "kosovo-superliga": "kosovo" },
+  kuwait: { "kuwaiti-premier-league": "kuwait" },
+  liberia: { "liberia-first-division": "liberia" },
+  libya: { "libyan-premier-league": "libya" },
+  mali: { "mali-premiere-division": "mali" },
+  malaysia: { "malaysian-super-league": "malaysia" },
+  mauritania: { "mauritania-ligue-1": "mauritania" },
+  myanmar: { "myanmar-league-1": "myanmar" },
+  niger: { "niger-premier-league": "niger" },
+  romania: { "romanian-super-liga": "romania" },
+  rwanda: { "rwandan-national-league": "rwanda" },
+  seychelles: { "syc-pr": "seychelles" },
+  "sierra-leone": { "sierra-leone-premier-league": "sierra-leone" },
+  sudan: { "sudanese-premier-league": "sudan" },
+  syria: { "syrian-premier-league": "syria" },
+  tanzania: { "tanzania-d1": "tanzania" },
+  turkey: { "turkish-super-league": "turkey" },
+  vietnam: { "vietnam-national-champion-league": "vietnam" },
+  yemen: { "yemen-league-division-1": "yemen" },
+
   england: {
     "english-premier-league": "england",
     "english-football-league-cup": "england-efl-cup",
@@ -28,6 +66,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "national-league": "england-division-5"
   },
   germany: {
+    "german-bundesliga-2": "germany-2",
     "german-bundesliga": "germany",
     bundesliga: "germany",
     "2-bundesliga": "germany-2",
@@ -41,6 +80,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "segunda-division": "spain-2"
   },
   france: {
+    "coupe-de-france": "french-coupe-de-france",
     "french-ligue-1": "france",
     "ligue-1": "france",
     "french-ligue-2": "france-2",
@@ -82,6 +122,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     superettan: "sweden-2"
   },
   switzerland: {
+    "switzerland-challenge-league": "switzerland-2",
     "swiss-super-league": "switzerland",
     "super-league": "switzerland",
     "swiss-challenge-league": "switzerland-2",
