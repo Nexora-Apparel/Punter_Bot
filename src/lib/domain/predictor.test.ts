@@ -176,6 +176,29 @@ describe("historical model inference", () => {
     expect(forecast.teamHistoryAvailable).toBe(true);
   });
 
+  it("resolves audited provider aliases without fuzzy or ambiguous matching", () => {
+    const aliasArtifact: HistoricalModelArtifact = {
+      ...artifact,
+      modelState: {
+        england: {
+          ...artifact.modelState.england,
+          teams: {
+            ...artifact.modelState.england.teams,
+            stevenage: artifact.modelState.england.teams.arsenal,
+            inter: artifact.modelState.england.teams.liverpool
+          }
+        }
+      }
+    };
+    const forecast = predictFromHistoricalModel({
+      artifact: aliasArtifact,
+      competition: "england",
+      homeTeam: "Stevenage Borough",
+      awayTeam: "Inter Milan"
+    });
+    expect(forecast.teamHistoryAvailable).toBe(true);
+  });
+
   it("rejects an invalid ensemble weight instead of emitting invalid probabilities", () => {
     const invalid: HistoricalModelArtifact = {
       ...artifact,
