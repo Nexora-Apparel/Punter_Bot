@@ -1110,3 +1110,31 @@ Create the minimal application skeleton and test configuration only after select
 - Live endpoint checks on the corrected Preview: `/api/health` HTTP 200 with `preview-branch-confirmed`; `/api/fixtures/today` HTTP 200 for Lagos date 2026-12-18 with 25 maximum; public `/` and `/predictions` pages HTTP 200.
 - Current prediction records remain unchanged: one v3 fixture, five market rows, zero published. The mapped-key code has been deployed, but the protected daily prediction-generation operation has not yet been run against it. Do not infer improved coverage until a new generation run and read-only DB audit verify it.
 - The daily prediction endpoint rejects public GET with HTTP 405; no attempt was made to bypass its protected POST/cron authorization. Preview database remains the only environment under investigation; Production untouched.
+
+
+## 2026-12-18 — Final Day 3 verification and remaining generation gate
+
+### Deployment and CI
+- Latest documentation commit `261673e27c3fa483656ae9fdb1077af392f46c1b` is deployed to Preview as `dpl_5ZAndJoVf48wDZQQaGGA58GZTr2x`; Vercel reports `READY`.
+- GitHub Actions run `50285189136` completed successfully. Dependency audit, lint, type check, unit tests, and production build all passed.
+- The Preview health endpoint returned HTTP 200 and confirmed `databaseBranchProbe: preview-branch-confirmed`.
+- The Preview fixtures endpoint returned HTTP 200 for Africa/Lagos date 2026-12-18. It reports 152 upcoming eligible source fixtures and caps the public slate at 25. This is source coverage, not model-qualified prediction coverage.
+- The public predictions page returned HTTP 200 and still shows one fixture with five gated market rows and zero published picks.
+
+### Preview database re-audit
+- Neon Preview access for branch `br-frosty-lake-avqrs3jw` is restored. A read-only probe confirmed the expected `neondb` database; no Production database was accessed.
+- Model v3 remains active: `venue-split-decayed-poisson-plus-elo-neutral-v3-btts-platt-rc919200f5576`; 269 competition-state snapshots are present, with training state through 2026-12-17 23:59:59 UTC.
+- The latest stored generation record still belongs to CAF Champions League fixture Pyramids vs Al Hilal Omdurman: five markets, zero published. Its recorded market probabilities remain gated (1X2 approximately 52% home; Over 1.5 approximately 80%; BTTS calibration still required).
+- The 152 source-eligible fixture count must not be presented as 152 model-qualified forecasts. The mapping correction has not yet been verified by a fresh generation result.
+
+### Protected operation and safety
+- Inspected the deployed cron route and owner-only prediction route. Daily generation writes predictions and pending settlement rows; the cron route also ingests provider data, settles results, and applies online learning.
+- The cron route requires the exact Preview-scoped `CRON_SECRET` bearer header. The owner route separately requires an authorized owner session. Neither credential value is exposed to this workflow.
+- Available Vercel URL-fetch action cannot attach an Authorization header, and the connected GitHub tools expose workflow/file reads but no workflow-dispatch invocation. No secret was retrieved, guessed, placed in a URL, or bypassed. No unauthorized POST was attempted.
+- No SQL writes, manual prediction inserts, gate changes, or Production operations were performed.
+
+### Remaining release blocker
+1. Execute one authenticated Preview-only `GET /api/cron/daily` using the Preview-scoped bearer secret through an authorized HTTP client. This is required to refresh the model seed, ingest the current fixture window, settle eligible results, apply online learning, and run the corrected daily forecast generator.
+2. After execution, verify returned ingestion/generation status and re-run bounded read-only SQL to measure qualified fixtures, market rows, publication gates, and the 25-fixture cap.
+3. Keep Production untouched. Do not relax minimum team-history, calibration, or confidence thresholds to manufacture a 21–25 slate.
+
