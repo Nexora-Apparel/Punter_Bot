@@ -1173,3 +1173,27 @@ Create the minimal application skeleton and test configuration only after select
 1. Verify CI for this commit and inspect the resulting Preview deployment.
 2. Run the Preview-only daily cron through a supported authenticated execution path; verify ingestion, settlement, learning, forecast rows, and publication counts using bounded read-only queries.
 3. Keep Production untouched and preserve confidence/history/calibration gates.
+
+
+## 2026-12-18 — 20:35 WAT live Preview verification
+
+### Deployment and CI
+- Redeployment of source commit `541661f59c4cba74df99e74b57423076f414b2c0` completed successfully: Vercel Preview deployment `dpl_6DvjJfFuvsGxRwPH8gVxtcF4w9kN` is `READY`.
+- Preview URL: https://punter-jsos2u4rg-nexora-apparel.vercel.app
+- `/api/health` returned HTTP 200, database connected, and `databaseBranchProbe: preview-branch-confirmed`.
+- `/api/fixtures/today` returned HTTP 200 for Africa/Lagos date 2026-12-18. At the 20:35 WAT check it reported `fixtures: []`, `eligibleCount: 0`, and `targetMet: false`. This is a truthful late-evening empty slate; no next-day or started matches were substituted.
+- `/predictions` returned HTTP 200 and displayed zero fixtures with forecast records.
+- GitHub Actions run `50319585740` for source commit `541661f` was cancelled before checkout; all build/test steps were skipped. The subsequent run `50319614376` for descendant commit `0b0e295e929eac8ace09b9f0f4b93925eb12d83a` completed successfully, so the exact source tree is covered by the successful descendant CI run. The direct source-commit run itself must not be described as passed.
+
+### Preview database read-only audit
+- Confirmed the expected Neon Preview branch `br-frosty-lake-avqrs3jw` and database `neondb`; Production was not queried.
+- Bounded indexed date-window query found 225 fixture rows stored for the Lagos calendar day, but zero rows with a future kickoff and a recognized not-started status at 20:35 WAT.
+- Existing prediction table still contains five market rows for the day, zero published markets, and the latest generation timestamp is 2026-12-18T08:31:15.139Z. These are old stored records, not a current playable slate.
+- Latest ingestion run began 2026-12-18T08:30:51.134Z, status `partial`, 420 fetched and 420 accepted. No fresh ingestion/generation has been run after the latest deployment.
+- Table/index sizes were checked: fixtures 184 kB total; predictions 64 kB; model_state_snapshots 4,024 kB. Queries were read-only and bounded; no bulk scans or writes were performed.
+
+### Current blocker and next safe action
+- The latest app deployment and the kickoff-visibility correction are live and verified. The remaining functional blocker is still a supported authenticated Preview-only cron invocation using the Preview-scoped `CRON_SECRET`; connected URL fetch cannot attach the bearer header. Do not expose the secret, weaken authentication, or use Production credentials.
+- At this late hour, the live provider endpoint has no remaining eligible fixtures for 2026-12-18. A cron run now may still refresh historical data and settle eligible results, but it cannot legitimately create same-day forecasts once all kickoffs have passed.
+- Next run should occur in the next Africa/Lagos daily window, before fixture kickoffs, through an authorized client with the Preview bearer secret; then verify ingestion, model state, qualified fixture count, market rows, and publication gates with bounded read-only queries.
+- Production deployment, Production database, and Production secrets remain untouched.
