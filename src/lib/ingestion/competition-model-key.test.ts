@@ -44,6 +44,31 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("ghana-premier-league", "ghana")).toBe("ghana");
   });
 
+
+  it("maps verified 2026 SportScore senior competitions to existing historical seed states", () => {
+    expect(competitionModelKey("algerian-ligue-professionnelle-1", "algeria")).toBe("algeria");
+    expect(competitionModelKey("angolan-girabola-league", "angola")).toBe("angola");
+    expect(competitionModelKey("botswana-premier-league", "botswana")).toBe("botswana");
+    expect(competitionModelKey("brunei-super-league", "brunei")).toBe("brunei-darussalam");
+    expect(competitionModelKey("iran-pro-league", "iran")).toBe("iran");
+    expect(competitionModelKey("israel-premier-league", "israel")).toBe("israel");
+    expect(competitionModelKey("ivory-coast-premier-division", "ivory-coast")).toBe("cote-divoire");
+    expect(competitionModelKey("libyan-premier-league", "libya")).toBe("libya");
+    expect(competitionModelKey("malaysian-super-league", "malaysia")).toBe("malaysia");
+    expect(competitionModelKey("romanian-super-liga", "romania")).toBe("romania");
+    expect(competitionModelKey("sudanese-premier-league", "sudan")).toBe("sudan");
+    expect(competitionModelKey("turkish-super-league", "turkey")).toBe("turkey");
+  });
+
+  it("keeps unsupported youth, women, lower tiers and cups outside top-flight seed states", () => {
+    expect(competitionModelKey("algeria-womens-league", "algeria")).toBe("algeria::algeria-womens-league");
+    expect(competitionModelKey("alg-u20", "algeria")).toBe("algeria::alg-u20");
+    expect(competitionModelKey("algerian-ligue-professionnelle-2", "algeria")).toBe("algeria::algerian-ligue-professionnelle-2");
+    expect(competitionModelKey("bahrain-kings-cup", "bahrain")).toBe("bahrain::bahrain-kings-cup");
+    expect(competitionModelKey("israel-c-league", "israel")).toBe("israel::israel-c-league");
+    expect(competitionModelKey("malaysia-a1-semi-pro-league", "malaysia")).toBe("malaysia::malaysia-a1-semi-pro-league");
+  });
+
   it("refuses to pretend an unknown cup or league has a trained country model", () => {
     expect(competitionModelKey("national-cup", "england")).toBe("england::national-cup");
     expect(competitionModelKey("unmapped-league", "unknownland")).toBe("unknownland::unmapped-league");
