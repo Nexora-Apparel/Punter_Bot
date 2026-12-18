@@ -1087,3 +1087,15 @@ Create the minimal application skeleton and test configuration only after select
 - Current branch head is `312b5d29f77851d8de928a9dd4373a2c28a2840c`. It contains the expanded verified provider-to-historical competition map and the shared venue-history eligibility gate. This code is not yet in a READY Vercel deployment.
 - Latest live Preview DB facts remain: 225 fixtures for the Lagos day, 192 upcoming eligible source fixtures, five market rows for one fixture, zero published markets. The current app deployment predates the expanded mapping and support-aware generation code.
 - Do not increase thresholds or relax the three-game home/away history gate just to reach 21 forecasts. Current projected qualified coverage is 13 fixtures, below the 21–25 target; publish only markets that pass calibration and confidence checks.
+
+
+## 2026-12-18 — Day 3 Preview deployment and forecast coverage diagnosis
+
+- Preview deployment `dpl_2RBbMKBKgj74tyMLwPoNBD3THtA5` is READY for commit `58d87ca37dcf8c2f2f4ab4b8738fee3228d52500`; Production remains untouched.
+- Live Preview checks: `/api/health` returned HTTP 200 and confirmed database connectivity plus the Preview-branch probe; `/api/fixtures/today` returned HTTP 200 for Lagos date 2026-12-18, 156 upcoming source fixtures, and the 25-fixture cap; public routes `/`, `/predictions`, `/fixtures`, and `/performance` returned HTTP 200.
+- The daily predictions endpoint is a protected POST operation, so a public GET request correctly returned HTTP 405. No owner credentials or cron-secret bypass was attempted.
+- The public predictions page currently has only one fixture with five forecast-market records; all five remain gated. The highest 1X2 ensemble probability on that fixture was approximately 51.8%, below the 70% publication threshold. BTTS remains gated pending calibration approval.
+- Coverage audit found that `generateDailyPredictions` passed provider-scoped competition names directly into historical model-state lookup, bypassing the repository's verified `competitionModelKey` mapping. This explains why mapped senior competitions were being rejected before forecast generation.
+- Corrective code commit: `19a908b4fc16d3f0d21294d127b8c3bd1b2c160a` maps scoped provider competition names to explicit historical model keys for both team-history eligibility and forecast calculation. Unsupported cups, youth, and women's competitions remain isolated by the existing explicit mapping policy.
+- GitHub Actions CI run `50284670522` was queued/in progress at the time of this entry; deployment of the corrective commit is pending successful CI and Preview verification.
+- Runtime error log query for the READY Preview deployment returned no error/fatal records in the last 30 minutes.
