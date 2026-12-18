@@ -1227,3 +1227,36 @@ Create the minimal application skeleton and test configuration only after select
 3. Investigate provider finished-fixture truncation and improve pagination/completeness handling.
 4. Revalidate the live fixture endpoint after its stale cache expires and confirm no started matches are exposed.
 5. Keep Production untouched. Current verified output is one fixture with one published market, not a 21–25 pick slate.
+
+
+## 2026-12-18 — Coverage recovery and historical-source audit
+
+### Coverage fixes implemented
+- Added explicit provider-to-seed mappings for verified senior top-flight competitions whose existing country model states were not being selected: Azerbaijan, Cameroon, India, Indonesia, DR Congo, plus the previously audited Wales, Yemen, Gibraltar, Morocco, Mauritania, Myanmar, Rwanda, and Trinidad & Tobago mappings.
+- Added exact, audited team-name aliases for provider variants including Royal Antwerp/Antwerp, OH Leuven, Stevenage Borough, Fylde, Inter Milan, Academica Coimbra, AVS Futebol SAD, Al Karamah/Al Karama, Al Shorta Damascus/Al Shorta, DHJ Difaa Hassani Jadidi/Difaa El Jadida, and King Nouakchott/Nouakchott King's.
+- Added evidence-safe domestic-cup fallback. A cup tie may use a team's domestic profile only when BOTH clubs exist in the SAME trained league state and each passes the existing three-effective-game venue gate. No cross-division blending and no threshold reduction.
+- Added modelCompetition to forecast provenance so each forecast records which trained state actually supplied its model context.
+- Added unit coverage for team aliases, competition mappings, and same-division cup fallback. Cross-division cup ties remain blocked.
+
+### Bounded coverage replay
+- Replayed the 63 source-eligible fixtures from the 2026-12-18 Preview generation window against the corrected competition mappings and aliases.
+- Ten fixtures passed the direct competition/team history gate. One additional Clermont vs Red Star cup tie passed using the shared France-2 model context. Simulated history-qualified coverage is therefore 11/63 (17.5%), versus one selected fixture in the earlier run.
+- This is a read-only historical-window simulation, not a live generation result. No predictions were written and no market thresholds were relaxed.
+- Remaining exclusions in that replay are due to missing competition states, missing team identities, or insufficient venue history. Lower-tier, youth, women's, futsal, international-friendlies and unsupported competitions are not being forced into senior top-flight model states.
+
+### Baseline and data-source findings
+- Historical refresh workflow 50375240312 completed successfully but produced no newer seed: 1,389,574 accepted historical rows, 269 competition states, 17,353 team states, trained through 2026-10-12. The current free licensed archive has not advanced beyond that date.
+- The 2026-12-18 authenticated cron applied 89 post-cutoff online-learning updates through 2026-12-18. Another 263 results lacked a validated competition state. Bounded aggregation found no missing-state competition with more than 20 recent results, so bootstrapping new states from these sparse samples would be statistically unsafe.
+- Audited tempting no-key CSV alternatives. Football-Data.co.uk's published terms explicitly exclude automated AI training/scraping projects; the open-matchday compilation also carries non-commercial terms and upstream provider restrictions. Neither was imported into Punter AI.
+- The baseline cutoff remains 2026-10-12; supported competitions have received online updates through 2026-12-18. Do not describe this as a full baseline retrain.
+
+### Verification and deployment
+- CI run 50376936258 passed dependency audit, lint, type check, unit tests, and production build for the coverage changes.
+- The attempted Preview deployment for commit 5f1c8bd01a998d505096b3c6078a8740d8f5a833 was rejected by Vercel with HTTP 402: free API deployment quota exceeded (more than 100 deployments; retry after 24 hours). No new deployment was created. Do not attempt to bypass this limit.
+- The latest code is on branch punter/day3-preview-refresh at commit 6636fdafa2f558883e544bb5c16ff27c7ab5e4a7. It is CI-verified but NOT deployed to Vercel yet.
+- Existing Preview deployment and Production remain unchanged. Production database, deployment and secrets were not modified.
+
+### Next actions
+1. After Vercel's 24-hour deployment quota window resets, deploy commit 6636fdafa2f558883e544bb5c16ff27c7ab5e4a7 to Preview only.
+2. In the next Lagos morning fixture window, run the authenticated Preview cron and verify actual generated fixture coverage and each market's publication gate.
+3. Continue improving coverage only from validated same-competition or same-division history; do not manufacture predictions to reach the 21–25 target.
