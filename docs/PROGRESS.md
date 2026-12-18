@@ -1099,3 +1099,14 @@ Create the minimal application skeleton and test configuration only after select
 - Corrective code commit: `19a908b4fc16d3f0d21294d127b8c3bd1b2c160a` maps scoped provider competition names to explicit historical model keys for both team-history eligibility and forecast calculation. Unsupported cups, youth, and women's competitions remain isolated by the existing explicit mapping policy.
 - GitHub Actions CI run `50284670522` was queued/in progress at the time of this entry; deployment of the corrective commit is pending successful CI and Preview verification.
 - Runtime error log query for the READY Preview deployment returned no error/fatal records in the last 30 minutes.
+
+
+## 2026-12-18 — Competition-key correction deployed and CI verified
+
+- Corrected the TypeScript error discovered in the first mapping patch: the selected slate candidate type does not carry the temporary `modelCompetition` property, so the forecast call now deterministically recomputes the verified historical key from the original scoped competition name.
+- Final corrective commit deployed to Preview: `1c80000afb30c631789067a9a2a8e19c488a1d3d`.
+- Vercel Preview deployment `dpl_CLeBGgBRdwfh6BRsZohRwwKarpH9` reached READY. Next.js production compilation and Vercel type-check completed successfully.
+- GitHub Actions CI run `50284935516` completed SUCCESS: dependency audit, lint, type check, unit tests, and production build all passed.
+- Live endpoint checks on the corrected Preview: `/api/health` HTTP 200 with `preview-branch-confirmed`; `/api/fixtures/today` HTTP 200 for Lagos date 2026-12-18 with 25 maximum; public `/` and `/predictions` pages HTTP 200.
+- Current prediction records remain unchanged: one v3 fixture, five market rows, zero published. The mapped-key code has been deployed, but the protected daily prediction-generation operation has not yet been run against it. Do not infer improved coverage until a new generation run and read-only DB audit verify it.
+- The daily prediction endpoint rejects public GET with HTTP 405; no attempt was made to bypass its protected POST/cron authorization. Preview database remains the only environment under investigation; Production untouched.
