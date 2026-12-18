@@ -197,11 +197,6 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   mauritania: {
     "mauritania-ligue-1": "mauritania"
   },
-  morocco: {
-    "the-botola-pro": "morocco",
-    "botola-pro": "morocco",
-    "botola-pro-1": "morocco"
-  },
   myanmar: {
     "myanmar-league-1": "myanmar"
   },
@@ -259,6 +254,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "egyptian-premier-league": "egypt"
   },
   morocco: {
+    "the-botola-pro": "morocco",
     "botola-pro": "morocco",
     "botola-pro-1": "morocco"
   },
