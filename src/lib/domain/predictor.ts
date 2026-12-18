@@ -138,7 +138,7 @@ function normalizeCompetition(value: string): string {
 const TEAM_HISTORY_FALLBACKS: Record<string, string[]> = {
   "french-coupe-de-france": ["france", "france-2"],
   "england-fa-cup": ["england", "england-division-2", "england-division-3", "england-division-4", "england-division-5"],
-  "england-efl-cup": ["england", "england-division-2"],
+  "england-efl-cup": ["england", "england-division-2", "england-division-3", "england-division-4", "england-division-5"],
   "portuguese-taca-de-portugal": ["portugal", "portugal-2"],
   "netherlands-cup": ["netherlands", "netherlands-2"],
   "swiss-cup": ["switzerland", "switzerland-2"]
