@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { predictFromHistoricalModel, type HistoricalModelArtifact } from "./predictor";
+import { hasSufficientTeamHistory, predictFromHistoricalModel, type HistoricalModelArtifact } from "./predictor";
 
 const artifact: HistoricalModelArtifact = {
   summary: {
@@ -29,6 +29,23 @@ const artifact: HistoricalModelArtifact = {
 };
 
 describe("historical model inference", () => {
+
+  it("pre-filters unsupported fixtures using the same venue-history gate as prediction", () => {
+    expect(hasSufficientTeamHistory({
+      artifact, competition: "England", homeTeam: "Arsenal FC", awayTeam: "Liverpool"
+    })).toBe(true);
+    expect(hasSufficientTeamHistory({
+      artifact, competition: "Unknown League", homeTeam: "Arsenal", awayTeam: "Liverpool"
+    })).toBe(false);
+    expect(hasSufficientTeamHistory({
+      artifact, competition: "England", homeTeam: "Unlisted Team", awayTeam: "Liverpool"
+    })).toBe(false);
+    expect(hasSufficientTeamHistory({
+      artifact, competition: "England", homeTeam: "Arsenal", awayTeam: "Liverpool", minimumVenueGames: 20
+    })).toBe(false);
+  });
+
+
   it("builds all supported markets from trained competition and team strengths", () => {
     const forecast = predictFromHistoricalModel({
       artifact, competition: "England", homeTeam: "Arsenal FC", awayTeam: "Liverpool"
