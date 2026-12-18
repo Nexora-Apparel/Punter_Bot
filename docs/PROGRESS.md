@@ -1041,3 +1041,20 @@ Create the minimal application skeleton and test configuration only after select
 2. Execute authenticated Preview-only ingestion after branch identity is confirmed; then verify today's fixture count, generated forecasts, market gates, and daily cap.
 3. Reconcile provider coverage. Zero fixture rows is not a model failure and must not be concealed by fabricating picks.
 4. Keep Production isolated until Preview data and prediction checks pass.
+
+
+### Deployment-matched Preview branch verification
+- Vercel/Neon integration had created a separate Neon branch for this exact Git branch: `preview/punter/day3-preview-refresh` (`br-frosty-lake-avqrs3jw`). The earlier audited branch `preview/foundation/application-skeleton` (`br-floral-snow-av1qh1ba`) was a different Preview database and must not be mistaken for the active deployment's branch.
+- The deployment-matched branch initially contained model v2, 249 snapshots, zero fixtures, zero predictions, and no Preview safety marker. This explained why the dashboard continued to show v2.
+- Updated the branch-scoped Preview `DATABASE_URL` to the connection for `br-frosty-lake-avqrs3jw`. The Production `DATABASE_URL` remains Production-only and its value was not changed.
+- Inserted the explicit `punter_preview_branch_probe` safety marker on this deployment-matched Preview branch only. The marker insert was idempotent and returned the new marker row. No fixture, prediction, model, or historical-data rows were written.
+- New deployment `dpl_4ZMEFJmAxj12NGUirvcEbXjB7mnB` from commit `5cc3b979dbc2680614d293dc1418086fd63ec0c6` reached READY.
+- Verified the new deployment's `/api/health` returned HTTP 200 with `databaseBranchProbe: preview-branch-confirmed`. The daily fixtures endpoint returned HTTP 200 for Lagos date 2026-12-18 but still reported zero fixtures. The dashboard still reports model v2 and zero forecast records.
+- Unauthenticated `/api/cron/daily` returned HTTP 401 `unauthorized`, confirming the Preview cron secret is configured and the bearer-authentication gate is active. No cron ingestion or model refresh was run.
+- The available Vercel URL-fetch action cannot send an Authorization header, and no connected action exposes a safe authenticated HTTP invocation for this Preview route. Do not weaken the endpoint or place a bearer secret in a URL to work around this.
+
+### Remaining Day 3 blocker
+1. One authenticated invocation of `GET /api/cron/daily` against the deployment-matched Preview URL is still required. It will refresh the historical seed, fetch the provider's fixture window, settle eligible outcomes, and generate daily predictions. Run it only with the Preview-scoped bearer secret; never use Production credentials.
+2. After that run, verify model v3/fingerprint, training cutoff/row count, competition snapshots, provider ingestion status, today's Lagos fixtures, predictions across the requested markets, and the 25-match cap using bounded read-only SQL and endpoint checks.
+3. If SportScore returns no valid fixtures for 2026-12-18, keep the slate empty and record provider coverage failure; do not fabricate matches to meet 21–25.
+4. No Production deployment, Production database write, or Production secret change has occurred.
