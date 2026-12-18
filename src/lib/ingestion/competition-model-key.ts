@@ -191,6 +191,32 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   ghana: {
     "ghana-premier-league": "ghana"
   },
+  gibraltar: {
+    "gibraltar-premier-division": "gibraltar"
+  },
+  mauritania: {
+    "mauritania-ligue-1": "mauritania"
+  },
+  morocco: {
+    "the-botola-pro": "morocco",
+    "botola-pro": "morocco",
+    "botola-pro-1": "morocco"
+  },
+  myanmar: {
+    "myanmar-league-1": "myanmar"
+  },
+  rwanda: {
+    "rwandan-national-league": "rwanda"
+  },
+  "trinidad-and-tobago": {
+    "trinidad-and-tobago-pro-league": "trinidad-and-tobago"
+  },
+  wales: {
+    "welsh-premier-league": "wales"
+  },
+  yemen: {
+    "yemen-league-division-1": "yemen"
+  },
   "saudi-arabia": {
     "saudi-pro-league": "saudi-arabia",
     "saudi-professional-league": "saudi-arabia"
