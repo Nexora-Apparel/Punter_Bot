@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, matchResults, predictionOutcomes, predictions as predictionRows, teams } from "@/lib/db/schema";
 import { buildDailySlate } from "@/lib/domain/daily-slate";
-import { predictFromHistoricalModel, type HistoricalForecast, type MarketForecast } from "@/lib/domain/predictor";
+import { hasSufficientTeamHistory, predictFromHistoricalModel, type HistoricalForecast, type MarketForecast } from "@/lib/domain/predictor";
 import { loadLatestHistoricalModel } from "@/lib/model/load-artifact";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
 
@@ -25,6 +25,8 @@ function marketRows(forecast: HistoricalForecast): Array<{ market: string; value
 export type DailyPredictionRun = {
   localDate: string;
   eligibleFixtures: number;
+  sourceEligibleFixtures: number;
+  unsupportedFixtures: number;
   selectedFixtures: number;
   targetMet: boolean;
   modelVersion: string;
@@ -79,9 +81,15 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
     status: row.status,
     hasConfirmedResult: row.settledFixtureId !== null
   }));
-  const slate = buildDailySlate({ fixtures: candidates, now, timezone: "Africa/Lagos" });
-  const selectedIds = slate.fixtures.map((fixture) => fixture.id);
   const model = await loadLatestHistoricalModel();
+  const supportedCandidates = candidates.filter((fixture) => hasSufficientTeamHistory({
+    artifact: model.artifact,
+    competition: fixture.competition,
+    homeTeam: fixture.homeTeam,
+    awayTeam: fixture.awayTeam
+  }));
+  const slate = buildDailySlate({ fixtures: supportedCandidates, now, timezone: "Africa/Lagos" });
+  const selectedIds = slate.fixtures.map((fixture) => fixture.id);
   const generatedAt = new Date();
 
   const existing = selectedIds.length
@@ -189,6 +197,8 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
   return {
     localDate: slate.localDate,
     eligibleFixtures: slate.eligibleCount,
+    sourceEligibleFixtures: candidates.length,
+    unsupportedFixtures: candidates.length - supportedCandidates.length,
     selectedFixtures: slate.fixtures.length,
     targetMet: slate.targetMet,
     modelVersion: model.artifact.summary.model,
