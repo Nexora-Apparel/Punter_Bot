@@ -75,6 +75,16 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("taca-de-portugal", "portugal")).toBe("portuguese-taca-de-portugal");
     expect(competitionModelKey("knvb-beker", "netherlands")).toBe("netherlands-cup");
     expect(competitionModelKey("swiss-cup", "switzerland")).toBe("swiss-cup");
+    expect(competitionModelKey("copa-del-rey", "spain")).toBe("spain-copa-del-rey");
+    expect(competitionModelKey("coppa-italia", "italy")).toBe("italy-coppa-italia");
+    expect(competitionModelKey("dfb-pokal", "germany")).toBe("germany-dfb-pokal");
+    expect(competitionModelKey("iraq-fa-cup", "iraq")).toBe("iraq-iraq-fa-cup");
+    expect(competitionModelKey("jordan-cup", "jordan")).toBe("jordan-jordan-cup");
+    expect(competitionModelKey("thai-fa-cup", "thailand")).toBe("thailand-thai-fa-cup");
+    expect(competitionModelKey("bahrain-kings-cup", "bahrain")).toBe("bahrain-bahrain-kings-cup");
+    expect(competitionModelKey("oman-sultan-cup", "oman")).toBe("oman-oman-sultan-cup");
+    expect(competitionModelKey("myanmar-cup", "myanmar")).toBe("myanmar-myanmar-cup");
+    expect(competitionModelKey("portuguese-cup", "portugal")).toBe("portuguese-taca-de-portugal");
   });
 
   it("maps audited national top-flight provider aliases to existing historical states", () => {
@@ -87,6 +97,11 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("rwandan-national-league", "rwanda")).toBe("rwanda");
     expect(competitionModelKey("myanmar-league-1", "myanmar")).toBe("myanmar");
     expect(competitionModelKey("trinidad-and-tobago-pro-league", "trinidad-and-tobago")).toBe("trinidad-and-tobago");
+    expect(competitionModelKey("azerbaijan-premier-league", "azerbaijan")).toBe("azerbaijan");
+    expect(competitionModelKey("cameroon-elite-one", "cameroon")).toBe("cameroon");
+    expect(competitionModelKey("indian-super-league", "india")).toBe("india");
+    expect(competitionModelKey("indonesian-super-league", "indonesia")).toBe("indonesia");
+    expect(competitionModelKey("dr-congo-vodacom-ligue-1", "democratic-republic-of-the-congo")).toBe("congo-dr");
   });
 
   it("refuses to pretend an unknown cup or league has a trained country model", () => {
