@@ -273,7 +273,8 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   uganda: {
     "uganda-premier-league": "uganda"
   },
-  cameroon: { "cameroon-elite-one": "cameroon" },
+  cameroon: {
+    "cameroon-elite-one": "cameroon",
     "elite-one": "cameroon",
     "elite-1": "cameroon"
   }
