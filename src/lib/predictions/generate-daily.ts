@@ -122,7 +122,7 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
     try {
       const forecast = predictFromHistoricalModel({
         artifact: model.artifact,
-        competition: candidate.modelCompetition,
+        competition: historicalCompetitionKey(candidate.competition),
         homeTeam: stripTeamScope(row.homeTeam),
         awayTeam: stripTeamScope(row.awayTeam)
       });
