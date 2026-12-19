@@ -51,7 +51,13 @@ export async function GET(request: Request) {
       await loadLatestHistoricalModel();
       settlement = await settlePendingPredictions();
       onlineLearning = await updateModelFromNewResults();
-      predictionGeneration = await generateDailyPredictions();
+      if (ingestion.complete) {
+        predictionGeneration = await generateDailyPredictions();
+      } else {
+        // An incomplete/truncated provider response must never publish a slate
+        // that appears complete. Existing settlement and learning may continue.
+        predictionError = "Prediction generation skipped because fixture ingestion was incomplete.";
+      }
     } catch (error) {
       predictionError = error instanceof Error ? error.message : "Daily learning and prediction cycle failed.";
     }
