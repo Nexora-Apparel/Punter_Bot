@@ -1260,3 +1260,13 @@ Create the minimal application skeleton and test configuration only after select
 1. After Vercel's 24-hour deployment quota window resets, deploy commit 6636fdafa2f558883e544bb5c16ff27c7ab5e4a7 to Preview only.
 2. In the next Lagos morning fixture window, run the authenticated Preview cron and verify actual generated fixture coverage and each market's publication gate.
 3. Continue improving coverage only from validated same-competition or same-division history; do not manufacture predictions to reach the 21–25 target.
+
+## Audit remediation — 2026-12-19
+
+- Owner sign-in findings are intentionally out of scope; the public prediction experience remains unchanged.
+- Centralized team identity normalization in `src/lib/domain/team-name.ts`. SportScore ingestion, historical prediction lookup, and online learning now share the same normalization and audited alias table.
+- Added regression tests for Nigerian naming variants, including Shooting Stars Sports Club (3SC), Enugu Rangers International, and Wikki Tourist, plus selected international aliases.
+- Daily cron now skips prediction generation when fixture ingestion reports `complete: false`. Settlement and online learning may continue, but an incomplete provider response cannot produce a new daily slate.
+- Corrected the dependency security updater to pin Next.js and eslint-config-next at the versions declared in package.json (16.5.3).
+- Verification status: commits pushed to `punter/day3-preview-refresh`; CI result pending. No deployment was attempted because the Vercel free deployment quota was previously exhausted.
+- Remaining audit items: lockfile/reproducible npm install, CI Neon endpoint externalization, provider completeness/coverage observability, duplicate settlement consolidation, competition remap blast-radius guard, and removal of repeated seed artifacts from Git history.
