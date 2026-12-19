@@ -6,24 +6,13 @@ import {
 } from "@/lib/db/schema";
 import { mapSportScoreResult } from "@/lib/providers/sportScore/mapper";
 import { competitionModelKey } from "./competition-model-key";
+import { normalizeTeamName } from "@/lib/domain/team-name";
 import type { ProviderFixture, ProviderPage } from "@/lib/providers/contracts";
 import type { SportScoreMatch } from "@/lib/providers/sportScore/client";
 
 const SOURCE_CODE = "sportscore_public";
 const COUNTRY_CODES: Record<string, string> = { nigeria: "NG" };
 
-function normalizeTeamName(value: string): string {
-  const normalized = value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(sports club|football club|fc|sc|3sc|afc)\b/g, " ")
-    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-  const aliases: Record<string, string> = {
-    "enugu rangers international": "rangers international",
-    "enugu rangers": "rangers international",
-    "wikki tourist": "wikki tourists"
-  };
-  return aliases[normalized] ?? normalized;
-}
 
 function statusRank(status: string): number {
   return status === "finished" ? 3 : status === "live" ? 2 : status === "scheduled" ? 1 : 0;
