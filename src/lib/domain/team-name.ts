@@ -1,9 +1,9 @@
 /** Shared, deterministic team identity normalization for ingestion, inference and online learning. */
 export function normalizeTeamName(value: string): string {
-  const normalized = value.normalize("NFKD").replace(/\\p{Diacritic}/gu, "").toLowerCase()
-    .replace(/\\([^)]*\\)/g, " ")
-    .replace(/\\b(sports club|football club)\\b/g, " ")
-    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  const normalized = value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\b(sports club|football club)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
   const parts = normalized.split(" ").filter(Boolean);
   while (parts.length > 0 && ["fc", "afc", "cf", "sc", "ac", "club"].includes(parts[parts.length - 1])) parts.pop();
   const key = parts.join(" ");
