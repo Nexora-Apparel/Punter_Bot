@@ -1,4 +1,5 @@
 import type { CompetitionStrength, TeamStrength } from "../domain/predictor";
+import { normalizeTeamName } from "../domain/team-name";
 
 type OnlineTeam = TeamStrength & { lastDate?: string };
 
@@ -35,20 +36,6 @@ export function normalizeCompetition(value: string): string {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-function normalizeTeam(value: string): string {
-  const normalized = value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const parts = normalized.replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
-  while (parts.length > 0 && ["fc", "afc", "cf", "sc", "ac", "club"].includes(parts[parts.length - 1])) {
-    parts.pop();
-  }
-  const key = parts.join(" ");
-  const aliases: Record<string, string> = {
-    "enugu rangers international": "rangers international",
-    "enugu rangers": "rangers international",
-    "wikki tourist": "wikki tourists"
-  };
-  return aliases[key] ?? key;
-}
 
 function dayNumber(value: string): number {
   const parsed = Date.parse(value + "T00:00:00.000Z");
@@ -93,8 +80,8 @@ export function applyOnlineResultToModelState(
   }
 
   const competitionKey = normalizeCompetition(result.competition);
-  const homeKey = normalizeTeam(result.homeTeam);
-  const awayKey = normalizeTeam(result.awayTeam);
+  const homeKey = normalizeTeamName(result.homeTeam);
+  const awayKey = normalizeTeamName(result.awayTeam);
   if (!competitionKey || !homeKey || !awayKey || homeKey === awayKey) {
     throw new RangeError("Online result requires distinct normalized team identities.");
   }
