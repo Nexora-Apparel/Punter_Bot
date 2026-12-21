@@ -32,7 +32,13 @@ export function normalizeTeamName(value: string): string {
     "ibri scc": "ibri",
     "montego bay utd": "montego bay united",
     "olympiakos nicosia": "olympiakos nikosia",
-    "pafos": "paphos"
+    "pafos": "paphos",
+    "as armee": "asc armee",
+    "as douanes nouakchott": "as douanes",
+    "asc snim": "snim",
+    "fc tevragh zeina": "tevragh zeine",
+    "ham kam": "hamkam",
+    "kongsvinger": "kongsvinger il"
   };
   return aliases[key] ?? key;
 }
