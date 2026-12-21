@@ -1319,3 +1319,40 @@ Create the minimal application skeleton and test configuration only after select
 
 ### Public read-page access
 - The results page was also behind owner authentication despite containing only public match/result records. Added `/results` to the public page allowlist; protected write operations and cron authorization remain protected.
+
+
+## 2026-12-21 — Production data refresh and launch verification
+
+### Production deployment and infrastructure
+- Production deployment `dpl_3ncHdXUUdCzSRy9PS6v3v7bWXf82` reached Vercel `READY` on `https://punter-ai.vercel.app`, source commit `cbbd8aaa380f458e6db9b86874db1a170e6fc27e`.
+- Production health endpoint returned HTTP 200; database probe reported `connected`. The production database is distinct from the Preview branch (`databaseBranchProbe: not-preview-branch`).
+- GitHub Actions + Vercel CLI successfully created the first production deployment, but it does **not** bypass Vercel's overall daily deployment quota. Subsequent deployment attempts returned `api-deployments-free-per-day` (more than 100 deployments; retry after 24 hours). Do not describe this route as a quota bypass.
+- Added `.github/workflows/production-refresh.yml` with `workflow_dispatch` and a path-scoped push trigger. It uses the existing Vercel token to pull the Production environment into the ephemeral GitHub runner, reads the Production `CRON_SECRET` without printing it, and invokes the existing authenticated daily cron. This refresh workflow does not create a Vercel deployment and therefore remains usable while the deployment quota is exhausted.
+- Production refresh workflow run `50801762209` completed successfully. The first attempted post-deploy refresh was skipped because the deployment API quota blocked the deploy; the separate non-deploy refresh workflow is the successful path.
+- Daily production cron remains scheduled at `0 5 * * *` UTC (06:00 Africa/Lagos).
+
+### 2026-12-21 production ingestion
+- Authenticated Production cron completed for Lagos date `2026-12-21`.
+- SportScore ingestion: 378 fetched, 378 accepted, 0 rejected; 236 results inserted; ingestion marked complete; 0 fixture/result conflicts.
+- Provider warned that finished-result history for 2026-12-19 and 2026-12-20 may be truncated. Upcoming fixture ingestion was complete, so generation was allowed.
+- Runtime model refresh succeeded. Active model: `venue-split-decayed-poisson-plus-elo-neutral-v3-btts-platt-rf5488522ea91`.
+- Historical baseline remains trained through **2026-10-12**. Online learning had 236 results available; 17 were applied through 2026-12-21 and 219 were skipped because their competitions had no validated model state. Do not claim the baseline itself is trained through December.
+
+### Production fixture and forecast coverage
+- Source-eligible daily fixture count: 91. Model-qualified fixtures: 10. Unsupported by model state/history: 81. Selected forecast fixtures: 10. The system did not lower minimum history or confidence gates to inflate coverage.
+- Forecast generation created 50 market records (10 fixtures × 5 market groups). Eight markets were publishable across seven fixtures:
+  - 1X2: 1 published.
+  - BTTS: 0 published; all 10 remain `calibration_required`.
+  - Over/Under 1.5: 5 published.
+  - Over/Under 2.5: 0 published.
+  - Over/Under 3.5: 2 published.
+- Production predictions page returned HTTP 200 and displayed 10 fixtures with forecast records using the active v3 model. The published subset remains intentionally sparse because market-level quality gates are independent.
+- Production fixtures page returned HTTP 200 and displayed 25 fixtures from 61 eligible upcoming senior fixtures; the 25-match cap was applied and the 21-match target was met. The public fixtures API returned the same 25 after its 60-second cache refreshed. Lagos date policy and no-future-date rule remained active.
+- Health endpoint continued returning HTTP 200 with Neon connected after ingestion.
+- Launch status: the public website and data pipeline are operational; forecast coverage and market publication remain limited. Do not represent this as 21–25 qualified predictions or as a verified accuracy rate.
+
+### Follow-up work
+- Expand validated competition states and team-history coverage; 81 of 91 source-eligible fixtures were not model-qualified.
+- Improve historical state coverage carefully; 219 recent results were skipped for missing validated competition state. Do not bootstrap sparse competitions or lower history gates merely to increase picks.
+- Investigate whether the provider's truncated finished-history warnings can be resolved without affecting complete upcoming fixture ingestion.
+- Keep the production refresh workflow separate from Vercel deployment so database refreshes do not consume deployment quota.
