@@ -43,3 +43,12 @@
 - Read-only replay confirmed six current-day senior fixtures meet existing competition/team history gates; no thresholds were relaxed and no fixtures were padded.
 - These aliases are not live in Production until Vercel deployment succeeds. Vercel's latest automatic deployment status is rate-limited for 24 hours. Existing production build remains the last READY deployment.
 - The refreshed historical seed was not promoted: its dataset size, cutoff, and holdout metrics exactly match the production seed.
+
+
+## Additional senior-slate coverage audit
+
+- PR #6 merged (`eba3f31164660736fd8f35c93c3e2cd966040edd`); CI passed (run 50829819305).
+- Strict Qatar Stars Cup and existing Bahrain Kings Cup same-country history fallbacks, verified Bahrain/Romania team aliases, and Senegal Ligue 1 competition-key mapping are in main.
+- Reserve sides ending in B or II are excluded from the senior slate.
+- Read-only replay: 31 eligible senior fixtures, 20 supported by validated team history, 11 unsupported. The 20 count is a coverage simulation only, not live forecasts or published picks.
+- Production remains on the last READY deployment until Vercel's 24-hour deployment rate limit clears. Do not report these merged changes as live yet.
