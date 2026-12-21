@@ -1308,3 +1308,10 @@ Create the minimal application skeleton and test configuration only after select
 - Added `refreshRuntimeModelFromSeed`: it refreshes the validated seed only when either the explicit Preview database marker is present in a non-Production runtime, or the Vercel runtime is Production and the Preview marker is absent. It adds a new immutable model version and snapshots; it does not overwrite existing forecasts or bulk-import historical fixtures. The daily cron now calls this runtime-safe refresh before ingestion and forecast generation.
 - The provider completeness test initially failed because its test fixture used raw status `scheduled`, while SportScore's source status is `upcoming`; the test input was corrected to match the provider contract. The production code change itself passed lint and TypeScript in that run.
 - Latest code commits include `350be8a`, `dd234ce`, `94ff8e4`, `5e66ee5`, `409597a`, and `3f8c1b5`. CI must pass before redeploying. Preview and Production deployment/cron verification remain pending.
+
+
+### Public fixtures-page consistency
+- Audit found `/api/fixtures/today` used the 25-match Lagos senior slate, but the rendered `/fixtures` page queried and displayed every row for the day directly. That bypassed the cap and the women's/youth/friendly exclusions.
+- The fixtures page now uses the same `buildDailySlate` selector as the API and prediction generator. It displays only future same-day senior fixtures, up to 25, and shows the selected count, eligible-before-cap count, maximum, and whether the 21-match target was met.
+- This is a display/selection consistency fix; it does not relax model history or market publication thresholds.
+- Final source commit for this batch: `22e02b1218f35ed2a9ff42225ce708f9576a674c`. CI must pass again after this final page change.
