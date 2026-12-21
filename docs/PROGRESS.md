@@ -1270,3 +1270,32 @@ Create the minimal application skeleton and test configuration only after select
 - Corrected the dependency security updater to pin Next.js and eslint-config-next at the versions declared in package.json (16.5.3).
 - Verification status: commits pushed to `punter/day3-preview-refresh`; CI result pending. No deployment was attempted because the Vercel free deployment quota was previously exhausted.
 - Remaining audit items: lockfile/reproducible npm install, CI Neon endpoint externalization, provider completeness/coverage observability, duplicate settlement consolidation, competition remap blast-radius guard, and removal of repeated seed artifacts from Git history.
+
+
+## 2026-12-21 — Live fixture-count audit and provider completeness fix
+
+### Live audit
+- Preview health endpoint returned HTTP 200 and confirmed the isolated Neon Preview branch.
+- Public `/api/fixtures/today` returned zero fixtures for 2026-12-21; the predictions page showed zero forecasts.
+- Read-only Preview SQL confirmed no fixture rows for the current Lagos date. The latest stored ingestion before this audit was 2026-12-18.
+- Production database was also checked read-only: its model seed is present (249 competition snapshots), but it had zero fixture rows and no ingestion history. No Production data was changed.
+- The last Production deployment was still on the older `foundation/application-skeleton` commit; the current day-3 implementation was only deployed to Preview.
+
+### Controlled Preview ingestion
+- Used the existing Preview-only CRON_SECRET through an isolated short-lived Vercel sandbox and a temporary share link. The secret was not printed, added to source control, or placed in a URL.
+- Preview cron returned HTTP 200 and ingested 375 provider records: 375 accepted, zero rejected, 229 historical results inserted.
+- Ingestion reported incomplete because SportScore warned that the *finished-result* response hit its 200-row ceiling on two dates. There were no live/upcoming truncation warnings.
+- The cron therefore skipped prediction generation, despite the warnings being limited to finished history. This was a provider completeness classification bug, not a lack of today's fixture feed.
+- Online learning applied 148 results through 2026-12-21; 463 results remained skipped for missing validated model state. Baseline training cutoff remains 2026-10-12.
+
+### Fix committed
+- Updated SportScore completeness semantics: for the mixed fixture feed, finished-result truncation remains visible as a warning but no longer blocks the current fixture slate. Truncation of live or upcoming feeds still marks the fixture ingestion incomplete and prevents forecast generation.
+- Result-only fetches remain strict: any finished-result truncation continues to mark result ingestion incomplete.
+- Added regression tests for both sides of the rule: finished-only truncation permits fixture generation; upcoming truncation blocks it.
+- Code commits: `350be8aae8db867e375aa83e5ff529f5383de42d` and `dd234ce17413737c7c5ac4637d8f67dc4000561d`.
+- CI and Preview redeployment are pending. Do not treat this fix as live until verified.
+
+### Release sequence
+1. Verify CI and deploy the fixed commit to Preview.
+2. Run the authenticated Preview cron again and verify actual today's fixtures, selected model-qualified fixtures, forecast rows, and published markets. Do not lower team-history, calibration, or confidence thresholds.
+3. If Preview passes, deploy the same verified code to Production, run the Production cron through its configured bearer secret, and verify the public site and Production database. Production remains unchanged until this explicit release step.
