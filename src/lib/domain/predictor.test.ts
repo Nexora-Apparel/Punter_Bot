@@ -247,7 +247,7 @@ describe("historical model inference", () => {
       }
     };
     expect(hasSufficientTeamHistory({
-      artifact: cupArtifact, competition: "qatar-qatari-stars-cup",
+      artifact: cupArtifact, competition: "qatar::qatari-stars-cup",
       homeTeam: "Al Mesaimeer", awayTeam: "Al Arabi"
     })).toBe(true);
     expect(hasSufficientTeamHistory({
@@ -259,7 +259,7 @@ describe("historical model inference", () => {
       homeTeam: "Al Ittifaq", awayTeam: "Al Khaldiya"
     })).toBe(true);
     expect(hasSufficientTeamHistory({
-      artifact: cupArtifact, competition: "qatar-qatari-stars-cup",
+      artifact: cupArtifact, competition: "qatar::qatari-stars-cup",
       homeTeam: "Lusail City", awayTeam: "Al Gharafa"
     })).toBe(false);
   });
