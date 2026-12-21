@@ -15,6 +15,16 @@ describe("daily fixture slate", () => {
   expect(slate.fixtures).toHaveLength(0);
   expect(slate.eligibleCount).toBe(0);
  });
+ it("excludes reserve B and II teams from the senior slate", () => {
+  const reserveTeams: DailyFixtureCandidate[] = [
+   {...fixture("celta-b","2026-12-16T15:00:00.000Z"),homeTeam:"Celta Vigo B"},
+   {...fixture("hilal-b","2026-12-16T15:00:00.000Z"),awayTeam:"Al Hilal Omdurman B"},
+   {...fixture("united-ii","2026-12-16T15:00:00.000Z"),homeTeam:"Manchester United II"}
+  ];
+  const slate = buildDailySlate({ now, fixtures: reserveTeams });
+  expect(slate.fixtures).toHaveLength(0);
+  expect(slate.eligibleCount).toBe(0);
+ });
  it("excludes localized women's leagues and youth markers in competition or team names", () => {
   const excluded: DailyFixtureCandidate[] = [
    fixture("frauen","2026-12-16T15:00:00.000Z","German Frauen Bundesliga"),
