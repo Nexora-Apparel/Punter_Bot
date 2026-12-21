@@ -15,6 +15,18 @@ describe("daily fixture slate", () => {
   expect(slate.fixtures).toHaveLength(0);
   expect(slate.eligibleCount).toBe(0);
  });
+ it("excludes localized women's leagues and youth markers in competition or team names", () => {
+  const excluded: DailyFixtureCandidate[] = [
+   fixture("frauen","2026-12-16T15:00:00.000Z","German Frauen Bundesliga"),
+   fixture("feminin","2026-12-16T15:00:00.000Z","Morocco Division 1 Féminin"),
+   fixture("primavera","2026-12-16T15:00:00.000Z","Italian Campionato Primavera 1"),
+   {...fixture("team-youth","2026-12-16T15:00:00.000Z"),homeTeam:"Torino U20"},
+   {...fixture("team-women","2026-12-16T15:00:00.000Z"),awayTeam:"Union Berlin Women"}
+  ];
+  const slate = buildDailySlate({ now, fixtures: excluded });
+  expect(slate.fixtures).toHaveLength(0);
+  expect(slate.eligibleCount).toBe(0);
+ });
  it("caps at 25 and spreads selections across competitions", () => {
   const fixtures = Array.from({length:30},(_,i)=>fixture("f-"+i,"2026-12-16T"+String(11+Math.floor(i/3)).padStart(2,"0")+":00:00.000Z",i%2?"League B":"League A"));
   const slate=buildDailySlate({now,fixtures}); expect(slate.fixtures).toHaveLength(25); expect(slate.capped).toBe(true); expect(new Set(slate.fixtures.map(x=>x.competition)).size).toBe(2);
