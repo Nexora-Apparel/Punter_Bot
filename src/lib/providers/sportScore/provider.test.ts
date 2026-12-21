@@ -31,7 +31,7 @@ describe("SportScore provider", () => {
         return { sport:"football",date,count:201,matches:Array.from({length:200},(_,i)=>({...fixture,url:"/finished/"+i})) };
       }
       if (options?.status === "upcoming") {
-        return { sport:"football",date,count:1,matches:[{...fixture,status:"scheduled",time:"2026-12-14T18:00:00Z"}] };
+        return { sport:"football",date,count:1,matches:[{...fixture,status:"upcoming",time:"2026-12-14T18:00:00Z"}] };
       }
       return { sport:"football",date,count:0,matches:[] };
     });
