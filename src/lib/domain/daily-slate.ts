@@ -32,9 +32,10 @@ function dateKey(parts: { year: number; month: number; day: number }): string {
 }
 
 /** Only senior association-football competitions belong on the main prediction slate. */
-function isSupportedCompetition(value: string): boolean {
-  const name = value.normalize("NFKD").toLowerCase().replace(/[_:]+/g, " ").replace(/\s+/g, " ").trim();
-  const excluded = /\b(?:futsal|women|womens|ladies|girls|youth|junior|academy|reserve|reserves|friendly|friendlies)\b|\bunder[ -]?(?:17|18|19|20|21|23)\b|\bu[ -]?(?:17|18|19|20|21|23)\b/;
+function isSupportedSeniorLabel(value: string): boolean {
+  const name = value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .replace(/[_:]+/g, " ").replace(/\s+/g, " ").trim();
+  const excluded = /\b(?:futsal|women|womens|woman|ladies|girls|girl|female|frauen|femmes|feminin(?:e|o|a)?|femenin(?:a|o)?|femminil(?:e|i)|youth|junior|academy|reserve|reserves|friendly|friendlies|primavera)\b|\bunder[ -]?(?:17|18|19|20|21|23)\b|\bu[ -]?(?:17|18|19|20|21|23)\b/;
   return !excluded.test(name);
 }
 
@@ -82,7 +83,7 @@ export function buildDailySlate(args: {
   const eligible = args.fixtures.filter((fixture) => {
     const kickoff = new Date(fixture.kickoffAt);
     if (!fixture.id || !fixture.competition.trim() || !fixture.homeTeam.trim() || !fixture.awayTeam.trim()) return false;
-    if (!isSupportedCompetition(fixture.competition)) return false;
+    if (![fixture.competition, fixture.homeTeam, fixture.awayTeam].every(isSupportedSeniorLabel)) return false;
     if (fixture.homeTeam.trim().toLowerCase() === fixture.awayTeam.trim().toLowerCase()) return false;
     if (Number.isNaN(kickoff.getTime()) || kickoff.getTime() <= args.now.getTime()) return false;
     if (dateKey(localDateParts(kickoff, timezone)) !== localDate) return false;
