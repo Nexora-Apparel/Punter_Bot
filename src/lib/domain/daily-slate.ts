@@ -35,7 +35,7 @@ function dateKey(parts: { year: number; month: number; day: number }): string {
 function isSupportedSeniorLabel(value: string): boolean {
   const name = value.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase()
     .replace(/[_:]+/g, " ").replace(/\s+/g, " ").trim();
-  const excluded = /\b(?:futsal|women|womens|woman|ladies|girls|girl|female|frauen|femmes|feminin(?:e|o|a)?|femenin(?:a|o)?|femminil(?:e|i)|youth|junior|academy|reserve|reserves|friendly|friendlies|primavera)\b|\bunder[ -]?(?:17|18|19|20|21|23)\b|\bu[ -]?(?:17|18|19|20|21|23)\b/;
+  const excluded = /\b(?:futsal|women|womens|woman|ladies|girls|girl|heroines?|female|frauen|femmes|feminin(?:e|o|a)?|femenin(?:a|o)?|femminil(?:e|i)|youth|junior|academy|reserve|reserves|friendly|friendlies|primavera)\b|\bunder[ -]?(?:17|18|19|20|21|23)\b|\bu[ -]?(?:17|18|19|20|21|23)\b/;
   return !excluded.test(name);
 }
 
