@@ -22,7 +22,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   indonesia: { "indonesian-super-league": "indonesia" },
   iraq: { "iraq-fa-cup": "iraq-iraq-fa-cup" },
   jordan: { "jordan-cup": "jordan-jordan-cup" },
-  oman: { "oman-sultan-cup": "oman-oman-sultan-cup" },
+  oman: { "oman-sultan-cup": "oman-oman-sultan-cup", "oman-professional-league": "oman" },
   thailand: { "thai-fa-cup": "thailand-thai-fa-cup" },
   angola: { "angolan-girabola-league": "angola" },
   bangladesh: { "bangladesh-premier-league": "bangladesh" },
@@ -49,7 +49,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   "sierra-leone": { "sierra-leone-premier-league": "sierra-leone" },
   sudan: { "sudanese-premier-league": "sudan" },
   syria: { "syrian-premier-league": "syria" },
-  tanzania: { "tanzania-d1": "tanzania" },
+  tanzania: { "tanzania-d1": "tanzania", "tanzanian-premier-league": "tanzania" },
   vietnam: { "vietnam-national-champion-league": "vietnam" },
   yemen: { "yemen-league-division-1": "yemen" },
 
@@ -103,6 +103,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   },
   portugal: {
     "portuguese-primeira-liga": "portugal",
+    "portuguese-primeria-liga": "portugal",
     "primeira-liga": "portugal",
     "liga-portugal": "portugal",
     "portuguese-liga-portugal-2": "portugal-2",
