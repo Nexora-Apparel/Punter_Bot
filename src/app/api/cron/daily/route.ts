@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const modelRefresh = await refreshPreviewModelFromSeed();
+    const modelRefresh = await refreshRuntimeModelFromSeed();
     const dateParts = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
     }).formatToParts(new Date());
