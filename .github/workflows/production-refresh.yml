@@ -1,0 +1,46 @@
+name: Punter AI Production Data Refresh
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/production-refresh.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Refresh production fixtures and forecasts
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_PROJECT_ID: prj_ybQDsdmAHBp3AYyPehLfAqnQh6Kh
+      VERCEL_ORG_ID: team_Lj9bVie6YVKgrQTBNNwj1ieu
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PRODUCTION_URL: https://punter-ai.vercel.app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Link the existing Vercel project
+        run: |
+          mkdir -p .vercel
+          printf '{"projectId":"%s","orgId":"%s"}' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > .vercel/project.json
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull production cron credential without printing it
+        run: |
+          set -euo pipefail
+          vercel env pull .env.production.local --environment=production --yes
+          CRON_SECRET="$(node -e 'const fs=require("fs"); const line=fs.readFileSync(".env.production.local","utf8").split(/\r?\n/).find((item)=>item.startsWith("CRON_SECRET=")); if(line){const raw=line.slice("CRON_SECRET=".length).trim(); process.stdout.write(raw.startsWith("\"") && raw.endsWith("\"") ? raw.slice(1,-1) : raw);}')"
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Production CRON_SECRET is missing."
+            exit 1
+          fi
+          response="$(curl --max-time 150 --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$PRODUCTION_URL/api/cron/daily")"
+          echo "$response"
