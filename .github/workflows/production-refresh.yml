@@ -44,3 +44,5 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             "$PRODUCTION_URL/api/cron/daily")"
           echo "$response"
+
+# Trigger-only revision: revalidate production coverage after the daily-slate accounting fix.
