@@ -1428,3 +1428,12 @@ Create the minimal application skeleton and test configuration only after select
 - Run CI on this branch and merge only after lint, typecheck, unit tests, and production build pass.
 - Next coverage work must add properly licensed historical results and train validated states for the currently unsupported senior competitions. Do not map lower divisions, youth, women's, reserve, or cup teams into unrelated top-flight profiles.
 - After deployment, rerun the authenticated Production refresh and compare the corrected eligible/unsupported counts against the previous run.
+
+
+## 2026-12-21 — Coverage fix CI and Production refresh revalidation
+
+- Main-branch CI run [50826002774](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50826002774) completed successfully: dependency audit, lint, TypeScript, unit tests, and production build all passed.
+- Production deployment `dpl_74rQcesoZF3cuVfwWtp6F59uxA5t` reached `READY` from commit `9f773861515cf300c865e1b2144b9551b5c5b58a`, with aliases including `https://punter-ai.vercel.app`.
+- Triggered the non-deployment Production refresh workflow by a path-scoped workflow-file revision (commit `5cc48d3e036f330b0cfe786cdb5b1bacf6b78df4`). Run [50826518549](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50826518549) was confirmed queued; its cron outcome is pending and must not be treated as completed.
+- This path does not consume Vercel deployment quota. The next verification is the authenticated cron response and its corrected `sourceEligibleFixtures` / `unsupportedFixtures` counters.
+- Historical model-state expansion remains the main coverage bottleneck. The historical acquisition workflow uses OpenFootball and the ODC-By-1.0 `schochastics/football-data` archive, performs reconciliation and holdout evaluation, and commits a refreshed seed to the workflow's selected branch. Do not dispatch it against `main` casually: its commit step writes the generated seed back to the triggering branch. Run it on a dedicated development branch and review its artifacts/metrics before any merge.
