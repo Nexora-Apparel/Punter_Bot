@@ -21,7 +21,8 @@ describe("daily fixture slate", () => {
    fixture("feminin","2026-12-16T15:00:00.000Z","Morocco Division 1 Féminin"),
    fixture("primavera","2026-12-16T15:00:00.000Z","Italian Campionato Primavera 1"),
    {...fixture("team-youth","2026-12-16T15:00:00.000Z"),homeTeam:"Torino U20"},
-   {...fixture("team-women","2026-12-16T15:00:00.000Z"),awayTeam:"Union Berlin Women"}
+   {...fixture("team-women","2026-12-16T15:00:00.000Z"),awayTeam:"Union Berlin Women"},
+   {...fixture("team-heroines","2026-12-16T15:00:00.000Z"),awayTeam:"Chitoliro Heroines"}
   ];
   const slate = buildDailySlate({ now, fixtures: excluded });
   expect(slate.fixtures).toHaveLength(0);
