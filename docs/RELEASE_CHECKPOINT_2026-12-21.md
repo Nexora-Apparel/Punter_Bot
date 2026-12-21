@@ -35,3 +35,11 @@
 - Fifty of 66 source-eligible fixtures remain unsupported. Continue auditing validated competition states/team histories; do not weaken minimum-history or market-calibration gates.
 - Historical seed baseline still ends 2026-10-12. Online updates are not a full baseline retrain.
 - Investigate finished-history truncation warnings without blocking complete upcoming fixture ingestion.
+
+
+## Coverage alias release note
+
+- Team-name aliases for AS Armee, AS Douanes Nouakchott, ASC SNIM, FC Tevragh Zeina, Ham Kam, and Kongsvinger are merged in `c13a1e8ed86c193d23aca2f577fcf8ad35667281`.
+- Read-only replay confirmed six current-day senior fixtures meet existing competition/team history gates; no thresholds were relaxed and no fixtures were padded.
+- These aliases are not live in Production until Vercel deployment succeeds. Vercel's latest automatic deployment status is rate-limited for 24 hours. Existing production build remains the last READY deployment.
+- The refreshed historical seed was not promoted: its dataset size, cutoff, and holdout metrics exactly match the production seed.
