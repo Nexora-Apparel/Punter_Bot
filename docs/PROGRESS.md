@@ -1447,3 +1447,14 @@ Create the minimal application skeleton and test configuration only after select
 - Online learning: 258 results available; 3 applied, 22 already applied, 233 skipped for missing validated model state. Baseline cutoff remains 2026-10-12.
 - The production cron returned no prediction error. Result ingestion remains complete for the current fixture feed despite finished-history truncation warnings.
 - Historical expansion is being staged on isolated branch `punter/historical-refresh-review`; the workflow is configured to commit refreshed seed artifacts only to that branch. Do not merge generated seed files until coverage, provenance, competition identity, and untouched holdout metrics are reviewed.
+
+
+## 2026-12-21 — Historical archive evaluation review
+
+- Historical acquisition run [50826693520](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50826693520) completed source checkout, archive audit, normalization, exact-identity deduplication, 2018–2023 validation, 2024–2025 holdout evaluation, and model-seed construction.
+- Reconciliation accepted 1,411,353 source rows, produced 1,389,574 unique fixtures, collapsed 21,624 exact duplicate rows, and quarantined 77 conflicting identities. Provenance is retained per merged fixture.
+- The holdout evaluated 93,212 matches. Ensemble 1X2 accuracy was 51.03%; BTTS 54.96%; Over 1.5 71.69%; Over 2.5 59.01%; Over 3.5 72.73%. These are retrospective market accuracies, not forward guarantees.
+- Crucially, the refreshed artifact has the same 1,389,574 training rows, 269 competitions, 17,353 teams, and 2026-10-12 training cutoff as the current production seed. Its holdout metrics exactly match the current production seed. This run therefore proves reproducibility and archive reconciliation, not incremental historical coverage or a model improvement. No model seed should be promoted from this run.
+- The first run failed at its final Git rebase because another run updated the same generated JSON files concurrently. Evaluation and seed generation had already succeeded; the artifact-upload step was skipped because it followed the failing commit step.
+- Workflow hardening is staged separately: historical builds are now restricted to the isolated review branch, serialized with a concurrency group, and upload coverage artifacts before attempting the branch commit. Production model and database remain unchanged.
+- Next data work must locate additional properly licensed historical competitions/teams or improve normalization/mapping from sources with explicit provenance. Do not relax team-history or competition identity gates merely to increase fixture counts.
