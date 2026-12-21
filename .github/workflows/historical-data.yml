@@ -128,3 +128,5 @@ jobs:
           path: coverage/
           if-no-files-found: error
           retention-days: 90
+
+# Isolated review branch: generated model seeds are committed here for validation before merge.
