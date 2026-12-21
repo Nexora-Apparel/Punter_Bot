@@ -1458,3 +1458,19 @@ Create the minimal application skeleton and test configuration only after select
 - The first run failed at its final Git rebase because another run updated the same generated JSON files concurrently. Evaluation and seed generation had already succeeded; the artifact-upload step was skipped because it followed the failing commit step.
 - Workflow hardening is staged separately: historical builds are now restricted to the isolated review branch, serialized with a concurrency group, and upload coverage artifacts before attempting the branch commit. Production model and database remain unchanged.
 - Next data work must locate additional properly licensed historical competitions/teams or improve normalization/mapping from sources with explicit provenance. Do not relax team-history or competition identity gates merely to increase fixture counts.
+
+
+## 2026-12-21 — Historical workflow hardening and verified coverage aliases
+
+- PR [#4](https://github.com/Nexora-Apparel/Punter_Bot/pull/4) merged as `d38c6a39dad42ce9e379e69a20a529fdb153555b`. Historical seed builds are serialized, restricted to `punter/historical-refresh-review`, guarded against manual dispatch from other branches, and upload their evaluation artifacts before the branch commit step. CI run [50827842442](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50827842442) passed all checks.
+- The 2026-12-21 archive evaluation remains a reproducibility result, not a model improvement: 1,389,574 unique rows, 269 competitions, 17,353 teams, training cutoff 2026-10-12, and holdout metrics identical to the current production seed. Do not promote that seed.
+- PR [#5](https://github.com/Nexora-Apparel/Punter_Bot/pull/5) merged as `c13a1e8ed86c193d23aca2f577fcf8ad35667281`. It adds exact aliases for Mauritanian senior clubs and Norwegian senior clubs, with regression tests. The PR CI run [50828278163](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50828278163) passed dependency audit, lint, typecheck, unit tests, and production build.
+- A bounded read-only replay against the current production model-state seed confirmed six currently scheduled senior fixtures pass the same-competition team-profile lookup and the existing three-effective-venue-game gate:
+  - Mauritania: AS Armee vs AS Douanes Nouakchott (28.09 home / 29.09 away effective games).
+  - Mauritania: ASC Police vs ASC SNIM (38.06 / 41.15).
+  - Mauritania: FC Tevragh Zeina vs Kaedi (40.35 / 37.15).
+  - Norway: Ham Kam vs Kongsvinger (32.48 / 14.13).
+  - Jamaica: Chapelton vs Montego Bay Utd (21.64 / 41.34; existing aliases).
+  - Cyprus: Olympiakos Nicosia vs Pafos (20.26 / 27.29; existing aliases).
+- All six were confirmed in the 2026-12-21 Lagos-day fixture window, scheduled/not-started, future-kickoff, and without confirmed results at audit time. This is a model-history eligibility replay, not a published forecast count. The new aliases only affect production after a successful Vercel deployment.
+- Vercel rejected automatic deployments for both merged commits with `Deployment rate limited — retry in 24 hours`. The latest production deployment remains the prior READY deployment until Vercel allows a new build. No production database writes or model promotion were made by this alias replay.
