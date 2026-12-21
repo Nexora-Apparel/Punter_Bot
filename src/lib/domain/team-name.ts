@@ -28,7 +28,11 @@ export function normalizeTeamName(value: string): string {
     "dhj difaa hassani jadidi": "difaa el jadida",
     "king nouakchott": "nouakchott king s",
     "rc strasbourg alsace": "rc strasbourg",
-    "nantes": "fc nantes"
+    "nantes": "fc nantes",
+    "ibri scc": "ibri",
+    "montego bay utd": "montego bay united",
+    "olympiakos nicosia": "olympiakos nikosia",
+    "pafos": "paphos"
   };
   return aliases[key] ?? key;
 }
