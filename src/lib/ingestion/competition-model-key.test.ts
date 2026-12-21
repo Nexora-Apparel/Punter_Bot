@@ -104,6 +104,18 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("dr-congo-vodacom-ligue-1", "democratic-republic-of-the-congo")).toBe("congo-dr");
   });
 
+  it("maps audited Oman, Tanzania and Portugal provider slugs to their exact top-flight states", () => {
+    expect(competitionModelKey("oman-professional-league", "oman")).toBe("oman");
+    expect(competitionModelKey("tanzanian-premier-league", "tanzania")).toBe("tanzania");
+    expect(competitionModelKey("portuguese-primeria-liga", "portugal")).toBe("portugal");
+  });
+
+  it("does not map lower divisions into top-flight states", () => {
+    expect(competitionModelKey("ghana-division-1", "ghana")).toBe("ghana::ghana-division-1");
+    expect(competitionModelKey("gambia-league-first-division", "gambia")).toBe("gambia::gambia-league-first-division");
+    expect(competitionModelKey("qatar-league-2", "qatar")).toBe("qatar::qatar-league-2");
+  });
+
   it("refuses to pretend an unknown cup or league has a trained country model", () => {
     expect(competitionModelKey("national-cup", "england")).toBe("england::national-cup");
     expect(competitionModelKey("unmapped-league", "unknownland")).toBe("unknownland::unmapped-league");
