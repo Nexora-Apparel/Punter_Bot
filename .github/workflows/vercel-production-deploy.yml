@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: "!contains(github.event.head_commit.message, '[production-refresh-only]')"
     name: Deploy production with Vercel CLI
     runs-on: ubuntu-latest
     env:
@@ -38,20 +39,3 @@ jobs:
             exit 1
           fi
           vercel deploy --prod --yes
-
-      - name: One-time production fixture ingestion and forecast generation
-        if: contains(github.event.head_commit.message, '[refresh-production-data]')
-        env:
-          PRODUCTION_URL: https://punter-ai.vercel.app
-        run: |
-          set -euo pipefail
-          vercel env pull .env.production.local --environment=production --yes
-          CRON_SECRET="$(node -e 'const fs=require("fs"); const line=fs.readFileSync(".env.production.local","utf8").split(/\\r?\\n/).find((item)=>item.startsWith("CRON_SECRET=")); if(line) process.stdout.write(line.slice("CRON_SECRET=".length).replace(/^["\x27]|["\x27]$/g,""));')"
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::error::Production CRON_SECRET was not available through Vercel env pull."
-            exit 1
-          fi
-          response="$(curl --fail-with-body --silent --show-error \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "$PRODUCTION_URL/api/cron/daily")"
-          echo "$response"
