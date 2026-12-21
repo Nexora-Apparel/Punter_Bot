@@ -94,6 +94,7 @@ describe("SportScore competition to historical model key", () => {
     expect(competitionModelKey("the-botola-pro", "morocco")).toBe("morocco");
     expect(competitionModelKey("ethiopia-premier-league", "ethiopia")).toBe("ethiopia");
     expect(competitionModelKey("mauritania-ligue-1", "mauritania")).toBe("mauritania");
+    expect(competitionModelKey("senegal-ligue-1", "senegal")).toBe("senegal");
     expect(competitionModelKey("rwandan-national-league", "rwanda")).toBe("rwanda");
     expect(competitionModelKey("myanmar-league-1", "myanmar")).toBe("myanmar");
     expect(competitionModelKey("trinidad-and-tobago-pro-league", "trinidad-and-tobago")).toBe("trinidad-and-tobago");
