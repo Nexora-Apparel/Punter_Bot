@@ -106,6 +106,8 @@ describe("SportScore competition to historical model key", () => {
 
   it("maps audited Oman, Tanzania and Portugal provider slugs to their exact top-flight states", () => {
     expect(competitionModelKey("oman-professional-league", "oman")).toBe("oman");
+    expect(competitionModelKey("cypriot-first-division", "cyprus")).toBe("cyprus");
+    expect(competitionModelKey("jamaica-premier-league", "jamaica")).toBe("jamaica");
     expect(competitionModelKey("tanzanian-premier-league", "tanzania")).toBe("tanzania");
     expect(competitionModelKey("portuguese-primeria-liga", "portugal")).toBe("portugal");
   });
