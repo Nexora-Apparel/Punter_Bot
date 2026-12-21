@@ -1480,3 +1480,14 @@ Create the minimal application skeleton and test configuration only after select
 
 - Latest confirmed READY Production deployment: `dpl_6XLZrc4iD9NG7vBQUPT1WWLr3bdD`, alias `https://punter-ai.vercel.app`, source commit `7ff0d0cf50dc804f880588a534a0307e283c6e64`.
 - This deployment predates the workflow-hardening and team-alias merges. The newer main commits are CI-green, but Vercel returned `Deployment rate limited — retry in 24 hours` for their automatic deployment checks. Do not describe the newly merged aliases as live until a later Production deployment is READY.
+
+
+## 2026-12-21 — Cup history recovery and reserve-team filtering
+
+- PR [#6](https://github.com/Nexora-Apparel/Punter_Bot/pull/6) merged as `eba3f31164660736fd8f35c93c3e2cd966040edd`. CI run [50829819305](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50829819305) passed dependency audit, lint, typecheck, unit tests, and production build.
+- Qatar Stars Cup now has a strict fallback to Qatar league team profiles; it qualifies only when both teams exist in that same trained domestic state and pass the existing 3-effective-home/away-game gate. Bahrain Kings Cup continues to use its existing same-country fallback, now with verified Al-Muharraq and Al-Ittifaq Maqaba aliases.
+- Added FC Otelul Galati identity alias and mapped Senegal Ligue 1 to the existing Senegal top-flight model state. Senegal's current fixture still remains unsupported because Amitie has no validated team profile.
+- Daily-slate filtering now excludes reserve sides identified by a trailing B or II. This removes Celta Vigo B and Al Hilal Omdurman B from the senior slate instead of treating them as senior fixtures.
+- Combined read-only replay using the current production model-state seed: 31 senior fixtures remained eligible after date/status/reserve filtering; 20 passed the same-competition team-history gate; 11 remain unsupported. No thresholds were relaxed and no forecast rows were written.
+- The 20 model-qualified fixture count is an offline coverage replay, not a live forecast or published-pick count. These code changes are merged but are not live until Vercel completes a new Production deployment.
+- Remaining unsupported examples: Qatar Stars Cup (Lusail City has no profile), Sudan senior clubs, Gambia First Division, Senegal's Amitie, Turkey 2nd tier clubs, two Israel 2nd tier fixtures, Cyprus' Krasava Eny Ypsonas, Portugal's Campeonato Nacional, and English Southern/Isthmian lower divisions. Do not map these into unrelated top-flight states.
