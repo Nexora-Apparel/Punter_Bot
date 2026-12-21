@@ -1474,3 +1474,9 @@ Create the minimal application skeleton and test configuration only after select
   - Cyprus: Olympiakos Nicosia vs Pafos (20.26 / 27.29; existing aliases).
 - All six were confirmed in the 2026-12-21 Lagos-day fixture window, scheduled/not-started, future-kickoff, and without confirmed results at audit time. This is a model-history eligibility replay, not a published forecast count. The new aliases only affect production after a successful Vercel deployment.
 - Vercel rejected automatic deployments for both merged commits with `Deployment rate limited — retry in 24 hours`. The latest production deployment remains the prior READY deployment until Vercel allows a new build. No production database writes or model promotion were made by this alias replay.
+
+
+### Deployment state after the 2026-12-21 merges
+
+- Latest confirmed READY Production deployment: `dpl_6XLZrc4iD9NG7vBQUPT1WWLr3bdD`, alias `https://punter-ai.vercel.app`, source commit `7ff0d0cf50dc804f880588a534a0307e283c6e64`.
+- This deployment predates the workflow-hardening and team-alias merges. The newer main commits are CI-green, but Vercel returned `Deployment rate limited — retry in 24 hours` for their automatic deployment checks. Do not describe the newly merged aliases as live until a later Production deployment is READY.
