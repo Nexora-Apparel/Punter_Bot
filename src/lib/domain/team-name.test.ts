@@ -9,6 +9,13 @@ describe("shared team identity normalization", () => {
     expect(normalizeTeamName("Wikki Tourist")).toBe("wikki tourists");
   });
 
+  it("normalizes provider variants to audited historical team identities", () => {
+    expect(normalizeTeamName("Ibri SCC")).toBe("ibri");
+    expect(normalizeTeamName("Montego Bay Utd")).toBe("montego bay united");
+    expect(normalizeTeamName("Olympiakos Nicosia")).toBe("olympiakos nikosia");
+    expect(normalizeTeamName("Pafos")).toBe("paphos");
+  });
+
   it("preserves explicit audited international aliases", () => {
     expect(normalizeTeamName("Royal Antwerp")).toBe("antwerp");
     expect(normalizeTeamName("Inter Milan")).toBe("inter");
