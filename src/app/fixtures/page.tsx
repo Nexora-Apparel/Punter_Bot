@@ -56,7 +56,7 @@ export default async function FixturesPage() {
             <strong>{row.homeGoals === null ? row.status : row.homeGoals + " – " + row.awayGoals}</strong>
           </article>
         ))}
-        {displayRows.length === 0 ? <article className="module-card"><h3>No eligible upcoming fixtures</h3><p>Today's senior fixtures are filtered to the Lagos calendar day and capped at 25. The list is never padded with finished, youth, women's, or friendly matches.</p></article> : null}
+        {displayRows.length === 0 ? <article className="module-card"><h3>No eligible upcoming fixtures</h3><p>Today&apos;s senior fixtures are filtered to the Lagos calendar day and capped at 25. The list is never padded with finished, youth, women&apos;s, or friendly matches.</p></article> : null}
       </section>
       <footer><span>PUNTER AI · PUBLIC FIXTURES</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
     </main>
