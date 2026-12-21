@@ -244,16 +244,20 @@ export async function seedPreviewModelIfEmpty(): Promise<boolean> {
 
 
 /**
- * Installs a newly fingerprinted historical seed only on the marked Preview
- * branch. Existing model versions and their predictions remain immutable.
- * Refresh writes competition rows and snapshots only; it does not bulk-import
- * historical fixtures or rewrite team records.
+ * Installs a newly fingerprinted historical seed on the marked Preview branch
+ * or on a Vercel Production runtime connected to the unmarked Production DB.
+ * Existing model versions and their predictions remain immutable. Refresh writes
+ * competition rows and snapshots only; it does not bulk-import fixtures.
  */
-export async function refreshPreviewModelFromSeed(): Promise<boolean> {
+export async function refreshRuntimeModelFromSeed(): Promise<boolean> {
   const db = getDatabase();
   const [marker] = await db.select({ id: sources.id })
     .from(sources).where(eq(sources.code, PREVIEW_MARKER)).limit(1);
-  if (!marker) return false;
+  const isPreviewDatabase = Boolean(marker);
+  const isProductionRuntime = process.env.VERCEL_ENV === "production";
+  // A marked Preview database is never refreshed by a Production deployment,
+  // and an unmarked database is never refreshed by Preview or local runtimes.
+  if (isPreviewDatabase === isProductionRuntime) return false;
 
   const filePath = path.join(process.cwd(), "data", "model-state-seed.json");
   const raw = await readFile(filePath, "utf8");
@@ -273,7 +277,8 @@ export async function refreshPreviewModelFromSeed(): Promise<boolean> {
 
     const [currentMarker] = await tx.select({ id: sources.id })
       .from(sources).where(eq(sources.code, PREVIEW_MARKER)).limit(1);
-    if (!currentMarker) throw new Error("Preview database marker disappeared; model refresh was not applied.");
+    if (isPreviewDatabase && !currentMarker) throw new Error("Preview database marker disappeared; model refresh was not applied.");
+    if (!isPreviewDatabase && currentMarker) throw new Error("Production database marker changed; model refresh was not applied.");
 
     const [existingVersion] = await tx.select({ id: modelVersions.id })
       .from(modelVersions).where(eq(modelVersions.version, modelVersion)).limit(1);
