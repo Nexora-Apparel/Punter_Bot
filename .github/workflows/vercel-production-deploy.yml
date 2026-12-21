@@ -2,6 +2,11 @@ name: Punter AI Production Deploy
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/vercel-production-deploy.yml'
 
 permissions:
   contents: read
