@@ -2,7 +2,7 @@ name: PUNTER AI Historical Data Acquisition
 
 on:
   push:
-    branches: ["foundation/application-skeleton", "punter/day3-preview-refresh", "punter/historical-refresh-review"]
+    branches: ["punter/historical-refresh-review"]
     paths:
       - ".github/workflows/historical-data.yml"
       - "scripts/measure-openfootball.mjs"
@@ -13,6 +13,11 @@ on:
 
 permissions:
   contents: write
+
+# Prevent simultaneous seed builds from racing to replace the same generated files.
+concurrency:
+  group: punter-historical-seed-review
+  cancel-in-progress: false
 
 jobs:
   download-and-measure:
@@ -108,6 +113,14 @@ jobs:
           Path("data/model-state-seed.json").write_text(json.dumps(seed, separators=(",", ":")))
           Path("data/upcoming-fixtures.json").write_text(json.dumps({"summary": fixture_summary, "fixtures": upcoming}, separators=(",", ":")))
           PY
+      - name: Upload normalized historical results, model seed and coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: punter-openfootball-historical-bootstrap
+          path: coverage/
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Commit refreshed model seed to development branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -121,10 +134,3 @@ jobs:
             git rebase "origin/${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-      - name: Upload normalized historical results, model seed and coverage
-        uses: actions/upload-artifact@v4
-        with:
-          name: punter-openfootball-historical-bootstrap
-          path: coverage/
-          if-no-files-found: error
-          retention-days: 90
