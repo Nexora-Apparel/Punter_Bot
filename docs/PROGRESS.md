@@ -1405,3 +1405,26 @@ Create the minimal application skeleton and test configuration only after select
 - 221 results were skipped because their competitions lack validated model states. Do not bootstrap sparse competitions or map lower divisions into top-flight states merely to inflate coverage.
 - Provider finished-history truncation warnings remain; preserve the distinction between complete upcoming fixture ingestion and incomplete older finished-result history.
 - Direct HTTP page smoke tests for this exact deployment were not available through the inspection interface in this session. Vercel READY + successful authenticated cron are verified; endpoint rendering should be checked separately.
+
+
+## 2026-12-21 — Daily coverage accounting audit
+
+### Production diagnosis
+- Re-read Production cron job `156810435729` for run `50811458980`. It ingested 402 records successfully, but the prediction coverage counters were computed against all scheduled fixtures in the Lagos day window before removing fixtures whose kickoff had already passed.
+- `generateDailyPredictions()` previously calculated `unsupportedFixtures` as all DB candidates minus model-supported candidates. Because the DB query intentionally loads the whole local day and the slate later removes started matches, this inflated the unsupported count and made the reported source denominator misleading.
+- Read-only Production DB inspection confirms that the remaining future senior fixtures span a mix of validated competition states and unsupported competitions/team profiles. Examples with absent competition states include Ghana Division 1, Qatar Stars Cup, Qatar League 2, Senegal Ligue 1, and several lower/reserve/youth competitions. Other fixtures have a competition state but one or both clubs lack validated team profiles (examples include Mauritania, Sudan, Norway, and some Israel-2/Cyprus fixtures).
+- Existing same-division team aliases already resolve the previously audited Olympiakos Nicosia/Pafos and Montego Bay Utd variants. They do not solve genuinely missing club profiles.
+- No production DB writes were made during this audit.
+
+### Code correction
+- Branch: `punter/production-coverage-accounting`.
+- Commit: `94dab2e085e25579a85c8c7c13f04b37d54bc178`.
+- `generateDailyPredictions()` now applies the Lagos-day, not-started, senior-competition, and unsettled-fixture filters before calculating model coverage.
+- `sourceEligibleFixtures` now counts only fixtures that actually qualify for the daily slate before model support is applied.
+- `unsupportedFixtures` now counts only those eligible fixtures that fail the validated competition/team-history gate. The publication gates and 25-fixture cap are unchanged.
+- This corrects the coverage metric; it does not manufacture additional trained states or team histories. Genuine missing-history fixtures remain excluded.
+
+### Next required work
+- Run CI on this branch and merge only after lint, typecheck, unit tests, and production build pass.
+- Next coverage work must add properly licensed historical results and train validated states for the currently unsupported senior competitions. Do not map lower divisions, youth, women's, reserve, or cup teams into unrelated top-flight profiles.
+- After deployment, rerun the authenticated Production refresh and compare the corrected eligible/unsupported counts against the previous run.

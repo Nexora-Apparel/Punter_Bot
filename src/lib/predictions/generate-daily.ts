@@ -88,8 +88,12 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
     status: row.status,
     hasConfirmedResult: row.settledFixtureId !== null
   }));
+  // Apply the real daily-slate rules before measuring model coverage. The DB
+  // query intentionally loads the whole Lagos day, including already-started
+  // fixtures; counting those as "unsupported" inflated the coverage blocker.
+  const sourceSlate = buildDailySlate({ fixtures: candidates, now, timezone: "Africa/Lagos" });
   const model = await loadLatestHistoricalModel();
-  const supportedCandidates = candidates.map((fixture) => ({
+  const supportedCandidates = sourceSlate.fixtures.map((fixture) => ({
     ...fixture,
     modelCompetition: historicalCompetitionKey(fixture.competition)
   })).filter((fixture) => hasSufficientTeamHistory({
@@ -208,8 +212,8 @@ export async function generateDailyPredictions(now = new Date()): Promise<DailyP
   return {
     localDate: slate.localDate,
     eligibleFixtures: slate.eligibleCount,
-    sourceEligibleFixtures: candidates.length,
-    unsupportedFixtures: candidates.length - supportedCandidates.length,
+    sourceEligibleFixtures: sourceSlate.eligibleCount,
+    unsupportedFixtures: sourceSlate.eligibleCount - supportedCandidates.length,
     selectedFixtures: slate.fixtures.length,
     targetMet: slate.targetMet,
     modelVersion: model.artifact.summary.model,
