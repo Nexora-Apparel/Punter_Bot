@@ -1379,3 +1379,29 @@ Create the minimal application skeleton and test configuration only after select
 - A new Production-targeted Vercel deployment was created from that exact commit: `dpl_72JD5oNmtvX4X76ARwMrE1NqcM5h` (`punter-e33h2hlkz-nexora-apparel.vercel.app`). At the time of this update it is still `BUILDING`; build logs show repository clone completed and dependency installation started, but no final build result is available yet. Do not call the mapping fixes live until the deployment reaches `READY` and the production domain is verified.
 - Before this deployment completed, the existing Production domain was independently checked: `/`, `/predictions`, and `/fixtures` returned HTTP 200; `/api/health` returned HTTP 200 with Neon connected. The live predictions page showed 10 fixture records and 8 published markets; the fixtures page showed 25. These are checks of the previous production deployment, not evidence that the new mappings are active.
 - Next: confirm the new deployment reaches `READY`, verify its Production alias and public pages, run the existing Production refresh workflow, then compare actual qualified forecasts with the read-only 9/10 simulation. Keep the previous deployment available for rollback until smoke tests pass.
+
+
+## 2026-12-21 — Production release and post-deploy refresh verified
+
+### Production deployment
+- Deployment `dpl_72JD5oNmtvX4X76ARwMrE1NqcM5h` reached Vercel `READY` and Vercel attached the Production alias `https://punter-ai.vercel.app`.
+- Deployment source is `main` commit `ec56ca9f70fb9075310c606d1785a5382b322fa8`; build output confirms Next.js production compilation, TypeScript, static generation, and expected routes completed.
+- This release includes the five exact top-flight competition mappings and four verified team aliases described above.
+
+### Authenticated Production refresh — run 50811458980
+- GitHub Actions run `50811458980`, job `156810435729`, completed successfully on `main` commit `c29f230e83c9726a20074498d971ec3dab6b9bba`.
+- Retrieved the Production `CRON_SECRET` inside the ephemeral runner without printing its value, then called `https://punter-ai.vercel.app/api/cron/daily` successfully.
+- Cron response: service status `completed`; Lagos local date `2026-12-21`; ingestion run ID `8f01783a-dcf1-4a21-a1db-7e4e45a45100`.
+- Ingestion: 402 fetched, 402 accepted, 0 rejected; 7 results inserted; 0 result conflicts; complete=true. Provider still warns that finished-result history for Dec 19 and Dec 20 may be truncated; upcoming fixture ingestion was complete.
+- Settlement: 0 pending predictions with results; 0 settled in this run.
+- Online learning: active model `venue-split-decayed-poisson-plus-elo-neutral-v3-btts-platt-rf5488522ea91`; baseline still trained through 2026-10-12; 243 results available, 5 applied, 17 already applied, 221 skipped for missing validated model state; updatedThrough 2026-12-21.
+- Prediction generation: 66 source-eligible fixtures, 50 unsupported by validated model state/history, 15 selected/model-qualified fixtures; targetMet=false. The selection was not padded to 21.
+- Generation reports 30 forecast records, 11 markets published across 9 fixtures, and no prediction error. Market-level publication gates remain in force; BTTS entries in the returned fixture detail remained `calibration_required`.
+- The 9/10 read-only simulation on the five repaired competitions must not be confused with the actual run's 15 selected fixtures. The actual run is the source of truth for this refresh.
+
+### Remaining limitations / next work
+- Forecast selection improved from the prior Production run's 10 selected fixtures to 15, but the 21-fixture target was not met. Fifty of 66 source-eligible fixtures remain unsupported.
+- The model's historical seed baseline remains cut off at 2026-10-12. Online updates do not constitute a full baseline retrain.
+- 221 results were skipped because their competitions lack validated model states. Do not bootstrap sparse competitions or map lower divisions into top-flight states merely to inflate coverage.
+- Provider finished-history truncation warnings remain; preserve the distinction between complete upcoming fixture ingestion and incomplete older finished-result history.
+- Direct HTTP page smoke tests for this exact deployment were not available through the inspection interface in this session. Vercel READY + successful authenticated cron are verified; endpoint rendering should be checked separately.
