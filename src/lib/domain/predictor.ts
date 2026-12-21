@@ -119,6 +119,7 @@ const TEAM_HISTORY_FALLBACKS: Record<string, string[]> = {
   "jordan-jordan-cup": ["jordan"],
   "thailand-thai-fa-cup": ["thailand"],
   "bahrain-bahrain-kings-cup": ["bahrain"],
+  "qatar-qatari-stars-cup": ["qatar"],
   "oman-oman-sultan-cup": ["oman"],
   "myanmar-myanmar-cup": ["myanmar"]
 };

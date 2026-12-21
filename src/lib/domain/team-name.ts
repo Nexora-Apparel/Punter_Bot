@@ -38,7 +38,10 @@ export function normalizeTeamName(value: string): string {
     "asc snim": "snim",
     "fc tevragh zeina": "tevragh zeine",
     "ham kam": "hamkam",
-    "kongsvinger": "kongsvinger il"
+    "kongsvinger": "kongsvinger il",
+    "al muharraq": "muharraq",
+    "al ittifaq": "al ittifaq maqaba",
+    "fc otelul galati": "otelul galati"
   };
   return aliases[key] ?? key;
 }

@@ -224,6 +224,46 @@ describe("historical model inference", () => {
     })).toBe(false);
   });
 
+  it("uses trained domestic team profiles for Qatar Stars Cup and Bahrain Kings Cup only when both clubs pass the venue gate", () => {
+    const cupArtifact: HistoricalModelArtifact = {
+      ...artifact,
+      modelState: {
+        qatar: {
+          ...artifact.modelState.england,
+          teams: {
+            "al mesaimeer": artifact.modelState.england.teams.arsenal,
+            "al arabi": artifact.modelState.england.teams.liverpool
+          }
+        },
+        bahrain: {
+          ...artifact.modelState.england,
+          teams: {
+            muharraq: artifact.modelState.england.teams.arsenal,
+            "al ahli": artifact.modelState.england.teams.liverpool,
+            "al ittifaq maqaba": artifact.modelState.england.teams.arsenal,
+            "al khaldiya": artifact.modelState.england.teams.liverpool
+          }
+        }
+      }
+    };
+    expect(hasSufficientTeamHistory({
+      artifact: cupArtifact, competition: "qatar::qatari-stars-cup",
+      homeTeam: "Al Mesaimeer", awayTeam: "Al Arabi"
+    })).toBe(true);
+    expect(hasSufficientTeamHistory({
+      artifact: cupArtifact, competition: "bahrain-bahrain-kings-cup",
+      homeTeam: "Al Muharraq", awayTeam: "Al Ahli"
+    })).toBe(true);
+    expect(hasSufficientTeamHistory({
+      artifact: cupArtifact, competition: "bahrain-bahrain-kings-cup",
+      homeTeam: "Al Ittifaq", awayTeam: "Al Khaldiya"
+    })).toBe(true);
+    expect(hasSufficientTeamHistory({
+      artifact: cupArtifact, competition: "qatar::qatari-stars-cup",
+      homeTeam: "Lusail City", awayTeam: "Al Gharafa"
+    })).toBe(false);
+  });
+
   it("resolves audited provider aliases without fuzzy or ambiguous matching", () => {
     const aliasArtifact: HistoricalModelArtifact = {
       ...artifact,
