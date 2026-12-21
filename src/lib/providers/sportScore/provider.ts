@@ -65,6 +65,12 @@ export class SportScoreProvider implements FootballDataProvider {
     }
     records.sort((a,b) => a.kickoffAt.localeCompare(b.kickoffAt) || a.externalId.localeCompare(b.externalId));
     this.lastNotices = warnings;
-    return { records, complete: warnings.length === 0, warnings };
+    // Finished-result truncation affects historical learning/settlement, not the
+    // completeness of the live and upcoming fixture slate. Keep result-only
+    // fetches strict, and keep live/upcoming truncation blocking generation.
+    const blockingWarnings = warnings.filter((warning) =>
+      status !== undefined || !warning.endsWith(":finished")
+    );
+    return { records, complete: blockingWarnings.length === 0, warnings };
   }
 }
