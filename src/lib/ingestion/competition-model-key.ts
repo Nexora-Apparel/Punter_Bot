@@ -31,6 +31,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   "brunei-darussalam": { "brunei-super-league": "brunei-darussalam" },
   "burkina-faso": { "burkina-faso-division-1": "burkina-faso" },
   congo: { "congo-premier-league": "congo" },
+  cyprus: { "cypriot-first-division": "cyprus" },
   ethiopia: { "ethiopia-premier-league": "ethiopia" },
   iran: { "iran-pro-league": "iran" },
   "ivory-coast": { "ivory-coast-premier-division": "cote-divoire" },
@@ -197,6 +198,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
     "mexican-liga-mx": "mexico",
     "liga-mx": "mexico"
   },
+  jamaica: { "jamaica-premier-league": "jamaica" },
   japan: {
     "japanese-j1-league": "japan",
     "j1-league": "japan"
