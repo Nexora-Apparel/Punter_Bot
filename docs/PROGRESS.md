@@ -1315,3 +1315,7 @@ Create the minimal application skeleton and test configuration only after select
 - The fixtures page now uses the same `buildDailySlate` selector as the API and prediction generator. It displays only future same-day senior fixtures, up to 25, and shows the selected count, eligible-before-cap count, maximum, and whether the 21-match target was met.
 - This is a display/selection consistency fix; it does not relax model history or market publication thresholds.
 - Final source commit for this batch: `22e02b1218f35ed2a9ff42225ce708f9576a674c`. CI must pass again after this final page change.
+
+
+### Public read-page access
+- The results page was also behind owner authentication despite containing only public match/result records. Added `/results` to the public page allowlist; protected write operations and cron authorization remain protected.
