@@ -16,6 +16,15 @@ describe("shared team identity normalization", () => {
     expect(normalizeTeamName("Pafos")).toBe("paphos");
   });
 
+  it("normalizes verified Mauritanian and Norwegian club naming variants", () => {
+    expect(normalizeTeamName("AS Armee")).toBe("asc armee");
+    expect(normalizeTeamName("AS Douanes Nouakchott")).toBe("as douanes");
+    expect(normalizeTeamName("ASC SNIM")).toBe("snim");
+    expect(normalizeTeamName("FC Tevragh Zeina")).toBe("tevragh zeine");
+    expect(normalizeTeamName("Ham Kam")).toBe("hamkam");
+    expect(normalizeTeamName("Kongsvinger")).toBe("kongsvinger il");
+  });
+
   it("preserves explicit audited international aliases", () => {
     expect(normalizeTeamName("Royal Antwerp")).toBe("antwerp");
     expect(normalizeTeamName("Inter Milan")).toBe("inter");
