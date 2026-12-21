@@ -1356,3 +1356,12 @@ Create the minimal application skeleton and test configuration only after select
 - Improve historical state coverage carefully; 219 recent results were skipped for missing validated competition state. Do not bootstrap sparse competitions or lower history gates merely to increase picks.
 - Investigate whether the provider's truncated finished-history warnings can be resolved without affecting complete upcoming fixture ingestion.
 - Keep the production refresh workflow separate from Vercel deployment so database refreshes do not consume deployment quota.
+
+
+### Additional daily-slate quality fix — 2026-12-21
+- Production fixture inspection found a likely women's-team false positive: `Chitoliro Heroines` appeared in the public slate because the provider's competition label `malawi::mpre-lw` did not contain an explicit women's token.
+- Extended the senior-slate exclusion vocabulary to reject `heroine/heroines` in competition and team labels; added a regression test using `Chitoliro Heroines`.
+- Source commit: `46bccf737b26fb0bb20642a2085af8c09d2f0471`; regression-test commit: `bba589b7bd22572543331743ac14e75f2614bc3d`.
+- Latest CI run `50802157437` passed dependency audit, lint, TypeScript, unit tests, and production build.
+- Production deployment run `50802157537` could not publish the filter change because Vercel again returned `api-deployments-free-per-day`. The patch is in `main`, CI-verified, but not yet present in the live Production deployment. Existing production fixture slate may continue showing that false-positive until a deployment is permitted.
+- Do not broaden competition mappings to country-level states merely to increase forecast coverage: country aggregates can mix divisions. Preserve the same-competition/team-history gate unless source evidence proves a mapping is division-safe.
