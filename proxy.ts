@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 
 const authMiddleware = auth.middleware({ loginUrl: "/sign-in" });
-const PUBLIC_PAGES = new Set(["/", "/fixtures", "/predictions", "/performance", "/sign-in"]);
+const PUBLIC_PAGES = new Set(["/", "/fixtures", "/predictions", "/performance", "/results", "/sign-in"]);
 const PUBLIC_READ_APIS = new Set(["/api/fixtures/today"]);
 
 export default function proxy(request: NextRequest) {
