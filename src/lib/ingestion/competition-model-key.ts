@@ -224,6 +224,7 @@ const LEAGUE_KEYS: Record<string, Record<string, string>> = {
   wales: {
     "welsh-premier-league": "wales"
   },
+  senegal: { "senegal-ligue-1": "senegal" },
   "saudi-arabia": {
     "saudi-pro-league": "saudi-arabia",
     "saudi-professional-league": "saudi-arabia"
