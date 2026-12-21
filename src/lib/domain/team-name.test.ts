@@ -25,6 +25,12 @@ describe("shared team identity normalization", () => {
     expect(normalizeTeamName("Kongsvinger")).toBe("kongsvinger il");
   });
 
+  it("normalizes verified Bahrain and Romanian club naming variants", () => {
+    expect(normalizeTeamName("Al Muharraq")).toBe("muharraq");
+    expect(normalizeTeamName("Al Ittifaq")).toBe("al ittifaq maqaba");
+    expect(normalizeTeamName("FC Otelul Galati")).toBe("otelul galati");
+  });
+
   it("preserves explicit audited international aliases", () => {
     expect(normalizeTeamName("Royal Antwerp")).toBe("antwerp");
     expect(normalizeTeamName("Inter Milan")).toBe("inter");
