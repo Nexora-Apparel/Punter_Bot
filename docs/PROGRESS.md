@@ -1437,3 +1437,13 @@ Create the minimal application skeleton and test configuration only after select
 - Triggered the non-deployment Production refresh workflow by a path-scoped workflow-file revision (commit `5cc48d3e036f330b0cfe786cdb5b1bacf6b78df4`). Run [50826518549](https://github.com/Nexora-Apparel/Punter_Bot/actions/runs/50826518549) was confirmed queued; its cron outcome is pending and must not be treated as completed.
 - This path does not consume Vercel deployment quota. The next verification is the authenticated cron response and its corrected `sourceEligibleFixtures` / `unsupportedFixtures` counters.
 - Historical model-state expansion remains the main coverage bottleneck. The historical acquisition workflow uses OpenFootball and the ODC-By-1.0 `schochastics/football-data` archive, performs reconciliation and holdout evaluation, and commits a refreshed seed to the workflow's selected branch. Do not dispatch it against `main` casually: its commit step writes the generated seed back to the triggering branch. Run it on a dedicated development branch and review its artifacts/metrics before any merge.
+
+
+### Production coverage revalidation — run 50826518549
+
+- Production refresh completed successfully on 2026-12-21. Ingestion fetched/accepted 403 records, rejected 0, inserted 15 results, and reported complete=true; provider warnings remain for possibly truncated finished-result history on Dec 19–20.
+- Corrected prediction-generation counters: 37 source-eligible upcoming senior fixtures, 28 unsupported by validated model state/team history, 9 model-qualified/selected, targetMet=false. This confirms the denominator correction is live; it does not increase actual model coverage.
+- Six markets were published across five fixtures. BTTS remains calibration-gated. `forecastsCreated=0` in this idempotent refresh; existing forecast records were evaluated and market publication state was reported, so do not interpret that field as a zero-fixture slate.
+- Online learning: 258 results available; 3 applied, 22 already applied, 233 skipped for missing validated model state. Baseline cutoff remains 2026-10-12.
+- The production cron returned no prediction error. Result ingestion remains complete for the current fixture feed despite finished-history truncation warnings.
+- Historical expansion is being staged on isolated branch `punter/historical-refresh-review`; the workflow is configured to commit refreshed seed artifacts only to that branch. Do not merge generated seed files until coverage, provenance, competition identity, and untouched holdout metrics are reviewed.
