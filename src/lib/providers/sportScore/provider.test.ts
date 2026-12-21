@@ -25,6 +25,32 @@ describe("SportScore provider", () => {
     expect(page.records[0].kickoffAt).toBe("2026-12-15T01:00:00.000Z");
     expect(page.complete).toBe(true);
   });
+  it("keeps the upcoming fixture slate complete when only finished history is truncated", async () => {
+    const getDayFixtures = vi.fn(async (date:string, options?:{status:string}):Promise<SportScoreDayResponse> => {
+      if (options?.status === "finished") {
+        return { sport:"football",date,count:201,matches:Array.from({length:200},(_,i)=>({...fixture,url:"/finished/"+i})) };
+      }
+      if (options?.status === "upcoming") {
+        return { sport:"football",date,count:1,matches:[{...fixture,status:"scheduled",time:"2026-12-14T18:00:00Z"}] };
+      }
+      return { sport:"football",date,count:0,matches:[] };
+    });
+    const provider = new SportScoreProvider({getDayFixtures} as unknown as SportScoreClient);
+    const page = await provider.fetchFixtures("2026-12-14T00:00:00Z","2026-12-15T00:00:00Z");
+    expect(page.complete).toBe(true);
+    expect(page.warnings).toContain("provider_day_may_be_truncated:2026-12-14:finished");
+    expect(page.records.some((record) => record.status === "scheduled")).toBe(true);
+  });
+  it("blocks fixture generation when the upcoming feed itself is truncated", async () => {
+    const getDayFixtures = vi.fn(async (date:string, options?:{status:string}):Promise<SportScoreDayResponse> => ({
+      sport:"football",date,count:options?.status === "upcoming" ? 201 : 0,
+      matches:options?.status === "upcoming" ? Array.from({length:200},(_,i)=>({...fixture,status:"scheduled",time:"2026-12-14T18:00:00Z",url:"/upcoming/"+i})) : []
+    }));
+    const provider = new SportScoreProvider({getDayFixtures} as unknown as SportScoreClient);
+    const page = await provider.fetchFixtures("2026-12-14T00:00:00Z","2026-12-15T00:00:00Z");
+    expect(page.complete).toBe(false);
+    expect(page.warnings).toContain("provider_day_may_be_truncated:2026-12-14:upcoming");
+  });
   it("maps only finished results and flags the 200-row ceiling", async () => {
     const matches = Array.from({length:200},(_,i)=>({...fixture,url:"/football/match/"+i}));
     const getDayFixtures = vi.fn(async (date:string):Promise<SportScoreDayResponse> => ({sport:"football",date,count:200,matches}));
