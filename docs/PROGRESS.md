@@ -1491,3 +1491,25 @@ Create the minimal application skeleton and test configuration only after select
 - Combined read-only replay using the current production model-state seed: 31 senior fixtures remained eligible after date/status/reserve filtering; 20 passed the same-competition team-history gate; 11 remain unsupported. No thresholds were relaxed and no forecast rows were written.
 - The 20 model-qualified fixture count is an offline coverage replay, not a live forecast or published-pick count. These code changes are merged but are not live until Vercel completes a new Production deployment.
 - Remaining unsupported examples: Qatar Stars Cup (Lusail City has no profile), Sudan senior clubs, Gambia First Division, Senegal's Amitie, Turkey 2nd tier clubs, two Israel 2nd tier fixtures, Cyprus' Krasava Eny Ypsonas, Portugal's Campeonato Nacional, and English Southern/Isthmian lower divisions. Do not map these into unrelated top-flight states.
+
+
+## 2026-12-22 — Production coverage and public history audit
+
+### Production database findings
+- The 2026-12-22 production ingestion completed with 273 records fetched and accepted, zero rejected.
+- Production contains 127 fixture rows for the Lagos calendar day, including 106 upcoming scheduled/not-started fixtures at audit time.
+- Only 3 distinct fixtures had forecast records for the current day. This is a real forecast-coverage gap, not a fixture-ingestion outage.
+- The provider returned a warning that finished-result history for 2026-12-20 may be truncated. Upcoming/live fixture ingestion was not marked incomplete.
+- Production match_results contains 354 confirmed result rows at audit time. This is separate from the 1,389,574-row historical training seed; the seed is not a user-browseable result archive.
+- Existing model publication/history gates were not relaxed. No unsupported fixture was assigned guessed team strength or fabricated probabilities.
+
+### Public history implementation
+- Replaced the owner-authenticated, previous-day-only results page with a public confirmed-results history page.
+- History page displays the latest 200 confirmed results from the previous 90 days, includes source attribution and open conflict count, and explains the difference between the operational results archive and the model-training seed.
+- Added cross-navigation between Predictions, Fixtures, Results, and Performance.
+- Added responsive navigation styling.
+- No production database writes or model changes were made during this UI work.
+
+### Working branch
+- `punter/public-history-and-slate-audit`
+- Changes are isolated pending CI. Production remains on its current deployment until checks pass and a deployment is confirmed.
