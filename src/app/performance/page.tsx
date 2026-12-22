@@ -18,7 +18,7 @@ export default async function PerformancePage() {
 
   return (
     <main className="shell">
-      <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Performance</h1></div><Link href="/">Dashboard</Link></header>
+      <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Performance</h1></div><nav className="site-nav" aria-label="Main navigation"><Link href="/predictions">Predictions</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/performance">Performance</Link></nav></header>
       <section className="intro"><p className="eyebrow">LIVE SETTLEMENT LEDGER</p><h2>Measure every market separately.</h2><p className="intro-copy">Accuracy is calculated only from settled predictions. Published-pick accuracy and all-forecast accuracy are kept separate; small samples are not treated as proof of skill.</p></section>
       <section className="module-grid">
         {rows.map((row)=><article className="module-card" key={row.market}>
