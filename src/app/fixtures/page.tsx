@@ -45,7 +45,7 @@ export default async function FixturesPage() {
   const time = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" });
   return (
     <main className="shell">
-      <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Fixtures</h1></div><Link href="/">Dashboard</Link></header>
+      <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Fixtures</h1></div><nav className="site-nav" aria-label="Main navigation"><Link href="/predictions">Predictions</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/performance">Performance</Link></nav></header>
       <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Today&rsquo;s verified fixture schedule.</h2><p className="intro-copy">Only fixtures returned by the source and normalized with provenance are shown. The list is never padded to reach a target.</p></section>
       <section className="metrics"><article><span>Selected today</span><strong>{slate.fixtures.length}</strong></article><article><span>Eligible before cap</span><strong>{slate.eligibleCount}</strong></article><article><span>Daily maximum</span><strong>{slate.maximum}</strong></article><article><span>21-match target</span><strong>{slate.targetMet ? "Met" : "Not met"}</strong></article></section>
       <section className="module-grid">
