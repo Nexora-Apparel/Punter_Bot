@@ -75,7 +75,7 @@ export default async function PredictionsPage() {
   const time = new Intl.DateTimeFormat("en-NG", {timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"});
   return (
     <main className="shell">
-      <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Predictions</h1></div><Link href="/">Dashboard</Link></header>
+      <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Predictions</h1></div><nav className="site-nav" aria-label="Main navigation"><Link href="/predictions">Predictions</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/performance">Performance</Link></nav></header>
       <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Market forecasts with publication gates.</h2><p className="intro-copy">A probability is not a promise. Only markets passing their own confidence, team-history and calibration checks are published.</p></section>
       <section className="section-heading"><div><p className="eyebrow">MODEL</p><h2>{model?.version ?? "No trained model"}</h2></div><span className="muted">{grouped.size} fixtures with forecast records</span></section>
       <section className="module-grid">
