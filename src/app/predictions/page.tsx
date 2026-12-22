@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { and, desc, eq, gte, gt, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, gt, inArray, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDatabase } from "@/lib/db";
 import { competitions, fixtures, modelVersions, predictions, teams } from "@/lib/db/schema";
+import { buildDailySlate } from "@/lib/domain/daily-slate";
 import { getLagosDayWindow } from "@/lib/dates/lagos";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,40 @@ export default async function PredictionsPage() {
   const db = getDatabase();
   const [model] = await db.select({ id: modelVersions.id, version: modelVersions.version })
     .from(modelVersions).orderBy(desc(modelVersions.createdAt)).limit(1);
+  const fixtureHomeTeams = alias(teams, "slate_home_teams");
+  const fixtureAwayTeams = alias(teams, "slate_away_teams");
+  const fixtureCandidates = await db.select({
+    id: fixtures.id,
+    competition: competitions.canonicalName,
+    homeTeam: fixtureHomeTeams.canonicalName,
+    awayTeam: fixtureAwayTeams.canonicalName,
+    kickoffAt: fixtures.kickoffAt,
+    status: fixtures.status,
+    hasConfirmedResult: sql<boolean>`exists (select 1 from match_results mr where mr.fixture_id = ${fixtures.id})`
+  }).from(fixtures)
+    .innerJoin(competitions, eq(fixtures.competitionId, competitions.id))
+    .innerJoin(fixtureHomeTeams, eq(fixtures.homeTeamId, fixtureHomeTeams.id))
+    .innerJoin(fixtureAwayTeams, eq(fixtures.awayTeamId, fixtureAwayTeams.id))
+    .where(and(
+      gte(fixtures.kickoffAt, startUtc),
+      lt(fixtures.kickoffAt, endUtc),
+      inArray(fixtures.status, ["scheduled", "not_started"])
+    ))
+    .orderBy(asc(fixtures.kickoffAt));
+  const slate = buildDailySlate({
+    now,
+    timezone: "Africa/Lagos",
+    fixtures: fixtureCandidates.map((fixture) => ({
+      id: fixture.id,
+      competition: fixture.competition,
+      homeTeam: stripScope(fixture.homeTeam),
+      awayTeam: stripScope(fixture.awayTeam),
+      kickoffAt: fixture.kickoffAt.toISOString(),
+      status: fixture.status,
+      hasConfirmedResult: fixture.hasConfirmedResult
+    }))
+  });
+
   const homeTeams = alias(teams, "prediction_home_teams");
   const awayTeams = alias(teams, "prediction_away_teams");
   const rows = model ? await db.select({
@@ -77,23 +112,35 @@ export default async function PredictionsPage() {
     <main className="shell">
       <header className="topbar"><Link href="/" className="brand-mark">P</Link><div><p className="eyebrow">PUNTER AI</p><h1>Predictions</h1></div><nav className="site-nav" aria-label="Main navigation"><Link href="/predictions">Predictions</Link><Link href="/fixtures">Fixtures</Link><Link href="/results">Results</Link><Link href="/performance">Performance</Link></nav></header>
       <section className="intro"><p className="eyebrow">AFRICA/LAGOS · {localDate}</p><h2>Market forecasts with publication gates.</h2><p className="intro-copy">A probability is not a promise. Only markets passing their own confidence, team-history and calibration checks are published.</p></section>
-      <section className="section-heading"><div><p className="eyebrow">MODEL</p><h2>{model?.version ?? "No trained model"}</h2></div><span className="muted">{grouped.size} fixtures with forecast records</span></section>
+      <section className="section-heading"><div><p className="eyebrow">MODEL</p><h2>{model?.version ?? "No trained model"}</h2></div><span className="muted">{slate.eligibleCount} eligible · {slate.fixtures.length} shown · {grouped.size} model-backed</span></section>
       <section className="module-grid">
-        {[...grouped.values()].map((fixture) => (
-          <article className="module-card" key={fixture.fixtureId}>
-            <div className="module-card-top"><h3>{fixture.homeTeam} vs {fixture.awayTeam}</h3><span className="status-dot" /></div>
-            <p>{fixture.competition} · {time.format(fixture.kickoffAt)} · Expected goals {fixture.expectedGoals ? fixture.expectedGoals.home.toFixed(2) + " – " + fixture.expectedGoals.away.toFixed(2) : "—"}</p>
-            <p>{fixture.teamHistoryAvailable ? "Historical team state available" : "Insufficient team history for publication"}</p>
-            {fixture.markets.map((market) => (
-              <div className="market-line" key={market.market}>
-                <div><strong>{marketLabel(market.market)}</strong><span>{market.publishable ? "Published" : "Gated · " + market.status}</span></div>
-                <p>{market.publishable ? market.selection + " · " + Math.round(market.confidence * 100) + "% confidence" : "No published pick"}</p>
-                <small>{probabilityText(market.market, market.probabilities)}</small>
-              </div>
-            ))}
-          </article>
-        ))}
-        {grouped.size === 0 ? <article className="module-card"><h3>No forecasts for today</h3><p>Import today&rsquo;s fixtures first, then generate forecasts. No fixtures or probabilities are fabricated to meet a daily target.</p></article> : null}
+        {slate.fixtures.map((candidate) => {
+          const fixture = grouped.get(candidate.id);
+          return (
+            <article className="module-card" key={candidate.id}>
+              <div className="module-card-top"><h3>{stripScope(candidate.homeTeam)} vs {stripScope(candidate.awayTeam)}</h3><span className="status-dot" /></div>
+              <p>{stripScope(candidate.competition)} · {time.format(new Date(candidate.kickoffAt))}</p>
+              {fixture ? (
+                <>
+                  <p>Historical team state validated · Expected goals {fixture.expectedGoals ? fixture.expectedGoals.home.toFixed(2) + " – " + fixture.expectedGoals.away.toFixed(2) : "—"}</p>
+                  {fixture.markets.map((market) => (
+                    <div className="market-line" key={market.market}>
+                      <div><strong>{marketLabel(market.market)}</strong><span>{market.publishable ? "Published" : "Gated · " + market.status}</span></div>
+                      <p>{market.publishable ? market.selection + " · " + Math.round(market.confidence * 100) + "% confidence" : "No published pick"}</p>
+                      <small>{probabilityText(market.market, market.probabilities)}</small>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <div className="market-line">
+                  <div><strong>Forecast withheld</strong><span>Validated-history gate</span></div>
+                  <p>No probabilities published. One or both teams lack the required validated venue history in a compatible competition model.</p>
+                </div>
+              )}
+            </article>
+          );
+        })}
+        {slate.fixtures.length === 0 ? <article className="module-card"><h3>No eligible upcoming fixtures</h3><p>There are no verified senior fixtures remaining today in the Africa/Lagos calendar. Fixtures are never borrowed from another date or fabricated.</p></article> : null}
       </section>
       <footer><span>PUNTER AI · PUBLIC PREDICTIONS</span><span><a href="https://sportscore.com" target="_blank">Powered by SportScore</a></span></footer>
     </main>
