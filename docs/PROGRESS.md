@@ -1513,3 +1513,5 @@ Create the minimal application skeleton and test configuration only after select
 ### Working branch
 - `punter/public-history-and-slate-audit`
 - Changes are isolated pending CI. Production remains on its current deployment until checks pass and a deployment is confirmed.
+
+- Follow-up UI correction: Predictions now renders the complete selected daily slate (up to 25) alongside existing model forecasts. A fixture without a persisted forecast is explicitly labelled "Forecast withheld" with the validated team-history reason; it is not shown as a pick. The page separates total eligible fixtures, displayed fixtures, and model-backed forecast count.
